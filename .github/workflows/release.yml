@@ -1,0 +1,48 @@
+# Release (M7): pushing a tag v* tests, builds the self-contained Windows zip with src/Release (which also runs the
+# release check: nothing of the game, no secrets, only the listed files) and publishes it as a GitHub release, with the
+# tag's section of release/CHANGELOG.txt as its notes. A manual run (workflow_dispatch) keeps the zip as a run artifact
+# only. The runner has no copy of the game, so the tests that need it skip; none may fail.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test (the tests that need the game skip)
+        run: dotnet test ArcadeAmerica.slnx -c Release
+
+      - name: Build the zip and run the release check
+        run: dotnet run --project src/Release -c Release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-zip
+          path: dist/ArcadeAmerica-Native-*-win-x64.zip
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          zip=$(ls dist/ArcadeAmerica-Native-*-win-x64.zip)
+          case "$zip" in *"-$version-win-x64.zip") ;; *) echo "The tag $GITHUB_REF_NAME does not match the version in Directory.Build.props ($zip)"; exit 1;; esac
+          printf '%s\n\n' "64-bit Windows 10 or 11, no .NET install needed. Contains no game files: you need your own Arcade America CD (or its ISO, or the installed game); the program asks for it on the first start. See README.txt in the zip." > notes.md
+          # the tag's section of the changelog: from the line starting with the version up to the next version line
+          awk -v v="$version" '{sub(/\r$/, "")} index($0, v " ") == 1 {on=1; next} /^[0-9]+\.[0-9]+/ {on=0} on' release/CHANGELOG.txt >> notes.md
+          gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --title "Arcade America Native $GITHUB_REF_NAME" --notes-file notes.md

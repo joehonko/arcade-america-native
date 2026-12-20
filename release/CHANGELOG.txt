@@ -1,0 +1,23 @@
+Arcade America engine: changes
+==============================
+
+0.7.0 (2026-12-20): the first release
+- Plays the whole game from your own Arcade America files: every location,
+  the hidden bonuses, the map, passwords, saves and the three endings,
+  by running the game's own scripts. Your files are never changed.
+- First start: choose your game folder, CD or unpacked ISO. The files are
+  checked against the known 1996 version, with plain messages when files
+  are missing or different. The choice is remembered (--choose-game to
+  choose again).
+- Modern basics: any window size and full screen, gamepads, keys and
+  buttons you can change, save anywhere (F5/F9 and eight slots), the
+  original's saves brought in, larger and plainer text.
+- HD art and smooth movement: pictures at twice the size made on your
+  computer by waifu2x, figures that glide between steps.
+- Easier play, all off at first: countdown, lives, ammunition, health,
+  villains, any location, game speed, gentler jumping.
+- Accessibility: colour-blind filters, reduced flashing, louder speech,
+  hold-or-press-once controls, tips in three steps, captions whose words
+  are made on your computer by whisper.cpp.
+- One download, a self-contained program for 64-bit Windows; no .NET
+  install needed.

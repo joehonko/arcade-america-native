@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArcadeAmerica.Play</RootNamespace>
+    <AssemblyName>arcadeamerica</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+    <ProjectReference Include="../Platform/Platform.csproj" />
+    <ProjectReference Include="../Shell/Shell.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,379 @@
+# Tips for Arcade America (milestone M6). Written by us from what the scripts do (ROADMAP.md, M5 "What each location wants"),
+# never copied from the game. Edit freely: the game reads this file at start.
+#
+# [FILE] Location name           starts the tips of one file (ARCMIA1 and the like are the side files)
+# when ... => leads              one step. "when" lists what must hold now, all of it:
+#     room 2  or  room 2,3       the room (screen) the player is in
+#     piece 0 / piece 1          the location's piece not found yet / found
+#     g4544<3                    a script variable compared with a number (<, <=, =, >=, >, !=)
+#     bits g5050.12 g5050.13 g5051.0 g5051.1 >= 3     how many of these bits are set
+#   "leads" is the next step, which the tip leads to:
+#     room 6 (or room 0,2,4)     the player enters that room
+#     piece                      the piece is found
+#     file ARCNEW1               the game goes on in that file
+#     end                        the location is left for the map (or the ending)
+#     if <condition>             that condition comes true (as after "when")
+#   "via 1,3" after the leads: rooms the way may pass through on the way there.
+#   The first step whose "when" holds is the one shown, so put the more particular ones first.
+# nudge: / place: / action:      the three levels of the hint key: a gentle push, where to look, what exactly to do
+# show: x y                      optional: "show me" rings this place (the scripts' coordinates: 0,0 is the middle, y grows downwards)
+# secret: ...                    hidden extras: only on the location's tips page and after the third level of a tip in that location
+# ending: ...                    lines for the tips page of Woodstock
+
+[ARCALC] Alcatraz
+when room 0 => room 1
+  nudge: The only way on is up.
+  place: The way out is at the top right of this room.
+  action: Climb up to the top right and walk out there.
+  show: 194 -171
+when room 1 => room 2
+  nudge: Keep climbing.
+  place: This room is left at its top right, too.
+  action: Work your way up to the top right corner and walk out.
+  show: 284 -183
+when room 2 piece 0 => room 6
+  nudge: The piece of this location is hidden near here. Have a look at the toilet.
+  place: The toilet in this room has a handle.
+  action: Pull the toilet's handle a few times until a hole opens, then drop into it.
+  show: 108 94
+when room 6 piece 0 => piece
+  nudge: You're in the hidden room. What's on top?
+  place: The piece, a mallet, lies at the top in the middle.
+  action: Climb up to the mallet and pull to take it.
+  show: 0 -114
+when room 6 piece 1 => room 2
+  nudge: Got it! Now back the way you came.
+  place: The hole back is at the bottom right.
+  action: Go to the bottom right and pull at the hole.
+  show: 248 196
+when room 2 piece 1 => room 3
+  nudge: On you go: up again.
+  place: The way out is at the top right.
+  action: Climb to the top right and walk out.
+  show: 241 -183
+when room 3 => room 7
+  nudge: Nearly there. Up you go.
+  place: The way out is at the top right.
+  action: Climb to the top right of this last room.
+  show: 167 -191
+when room 7 => end
+  nudge: Sit back and enjoy the ride.
+  place: Nothing to find here.
+  action: Just watch: the location ends by itself.
+
+[ARCVEG] Las Vegas
+when room 0 => room 1
+  nudge: Doors here open with handles.
+  place: The handle for the way on is up at the right.
+  action: Climb up to the right and pull the handle there.
+  show: 254 -103
+when room 1 => room 2
+  nudge: Look for the next handle.
+  place: It is at the top right.
+  action: Climb to the top right and pull the handle.
+  show: 200 -152
+when room 2 piece 0 => room 7
+  nudge: Something here can be moved, high up in the circus.
+  place: Look at the box on the platform at the top of the circus. It opens something near the bottom ladder.
+  action: Pull the box at the top of the circus, then go down to the bottom ladder and through the hole it opened.
+  show: 274 137
+when room 7 piece 0 => piece
+  nudge: Someone up here has the coin. Let them see you.
+  place: Ride the turning rope up to the upper left platform, and wait there until the green one has seen you.
+  action: Stand on the upper left platform until the green one notices you, then go down to the middle and wait under it. Pull the coin when it falls.
+  show: -2 128
+when room 7 piece 1 => room 2
+  nudge: Coin in pocket. Head back.
+  place: The way back is at the bottom right.
+  action: Go to the bottom right to return to the circus.
+  show: 240 199
+when room 2 piece 1 => room 3
+  nudge: Time to leave the circus.
+  place: The handle out is at the top right.
+  action: Climb to the top right and pull the handle.
+  show: 253 -141
+when room 3 => room 4
+  nudge: Up high there's another handle.
+  place: It hangs at the top, a little right of the middle.
+  action: Climb to the top and pull the handle there (it may take more than one pull).
+  show: 115 -195
+when room 4 => room 8
+  nudge: Look closely at what the machines show. That's the clue.
+  place: The machines only ever show the letters O and J. The lever to the left is the one to pull.
+  action: Type O, then J, then pull the lever while facing left. Repeat: it works after a few tries.
+  show: -142 -109
+when room 8 => end
+  nudge: Well done. Enjoy the show.
+  place: Nothing to find here.
+  action: Just watch.
+
+[ARCCAN] Grand Canyon
+when room 0 => room 2
+  nudge: Watch the planks: some sink or tip.
+  place: The handle to the next part is at the right, halfway up.
+  action: Cross to the right edge and pull the handle there.
+  show: 297 0
+when room 2 => room 3
+  nudge: Another handle leads on.
+  place: It is at the right, a bit above the middle.
+  action: Make your way right and pull the handle.
+  show: 259 -56
+when room 3 => room 4
+  nudge: Keep heading up and right.
+  place: The way out is at the top right.
+  action: Climb to the top right and walk out. If you fall into the water it costs a life, but it brings you down quickly.
+  show: 215 -191
+when room 4 piece 0 => piece
+  nudge: Something sticks out of the rock here.
+  place: Look below the middle for a bone poking out. It opens the cave door at the upper left.
+  action: Pull the bone below the middle, then go to the cave door at the upper left and pull the piece that shows there.
+  show: -220 -109
+when room 4 piece 1 => end
+  nudge: Found it! Now on to the end of the canyon.
+  place: This last room has three parts. The way out of the third is a handle at the top right.
+  action: Work through the parts to the top right and pull the last handle.
+
+[ARCRUS] Mount Rushmore
+when room 0 => room 2 via 1
+  nudge: Head up and right.
+  place: The way on is at the top right.
+  action: Climb to the top right and walk out. (The door at the left side leads to a side room, and back.)
+  show: 284 -160
+when room 1 => room 0
+  nudge: A small side room. Grab what's useful.
+  place: The way back is at the bottom right.
+  action: Go to the bottom right to return.
+  show: 251 93
+when room 2 piece 0 => room 3
+  nudge: These faces aren't only for looking at. One mouth leads somewhere.
+  place: The hidden room is behind the mouth in the middle.
+  action: Go into the mouth in the middle of the room.
+  show: 9 101
+when room 3 piece 0 => piece
+  nudge: The piece is up there, out of reach. Got ammunition?
+  place: A pickaxe hangs in a cage overhead.
+  action: Stand under the cage, hold up and shoot. Five hits break it, so bring at least five shots.
+  show: -36 184
+when room 3 piece 1 => room 2
+  nudge: Got it. Back out.
+  place: The way back is at the bottom right.
+  action: Go to the bottom right.
+  show: 236 184
+when room 2 piece 1 => room 4
+  nudge: Downwards now.
+  place: The way on is at the bottom right.
+  action: Go all the way down to the bottom right and walk out.
+  show: 287 190
+when room 4 => room 5
+  nudge: Keep going right.
+  place: The way out is at the right, high up.
+  action: Climb up and walk out at the right.
+  show: 235 -109
+when room 5 => end
+  nudge: The last stretch has several parts. Keep going.
+  place: Follow the room through all its parts.
+  action: Keep moving on through each part until the location ends.
+
+[ARCOKL] Oklahoma
+when piece 0 bits g5050.12 g5050.13 g5051.0 g5051.1 < 3 => if bits g5050.12 g5050.13 g5051.0 g5051.1 >= 3 via 0,1,2,3,4,5,6,7,8
+  nudge: Some corn stalks here lean a little too much.
+  place: The leaning stalks are in the screen at the left of the middle row.
+  action: Knock down at least three of the four leaning corn stalks in the left middle screen.
+when piece 0 room 0,1,2,3,4,5,6,7,8 => room 10 via 0,1,2,3,4,5,6,7,8
+  nudge: Something opened in the middle of the field.
+  place: A new way in has opened in the middle screen, from below.
+  action: Enter the middle screen from the screen below it, and walk into the bush.
+when room 10 piece 0 => piece
+  nudge: Hold on tight!
+  place: The motorbike rides a loop and leaves over a ramp.
+  action: Hold jump as the bike leaves the ramp. Letting go too early costs a life.
+when room 10 piece 1 => room 4
+  nudge: What a jump. Off you go.
+  place: You'll be back in the field in a moment.
+  action: Just wait.
+when room 0,1,2,3,4,5,6,7,8 => room 11 via 0,1,2,3,4,5,6,7,8
+  nudge: The field wraps around: leave at one edge and you come in at the other.
+  place: The way out is at the right of the top right screen.
+  action: Make your way to the top right screen and leave it at the right.
+when room 11 => end
+  nudge: Done with the field!
+  place: Nothing to find here.
+  action: Just watch.
+secret: A hole in the top middle screen leads to a bonus game of falling cows. Cross it to the portal on the right.
+
+[ARCOKL1] Oklahoma bonus
+when => file ARCOKL
+  nudge: Watch out for what falls from the sky!
+  place: The portal is on the right.
+  action: Dodge the falling cows and get to the portal on the right.
+
+[ARCALA] Alamo
+when room 0 => room 2 via 1,3
+  nudge: Those cannons turn by themselves. Maybe they can carry you.
+  place: Drop into the first cannon at the left from the plank above it. It only takes you in from that plank.
+  action: From the plank, drop into the left cannon. Shoot when it points at the next cannon, twice; the third shot sends you through the window at the top right.
+  show: -296 -148
+when room 1 => room 0
+  nudge: A side room with supplies. Take what you like.
+  place: The purple door leads back.
+  action: Walk through the purple door.
+  show: 221 160
+when room 3 => room 0,2,4
+  nudge: A side room. Look around, then go back the way you came.
+  place: The way back is where you came in.
+  action: Leave the way you came.
+when room 2 => room 4
+  nudge: Up and right again.
+  place: The way on is at the top right. Mind: the drop behind it costs a point of health.
+  action: Climb to the top right and walk out.
+  show: 290 -161
+when room 4 piece 0 => piece
+  nudge: Lucky charms bring pieces. Look at the left.
+  place: A horseshoe hangs at the left.
+  action: Pull the horseshoe at the left, then touch what appears.
+  show: -231 -128
+when room 4 piece 1 => room 5
+  nudge: More cannons! Same trick as before.
+  place: Drop into the first cannon and fire from one to the next.
+  action: Get into the first cannon, then shoot each time it points at the next one, until the last one throws you out.
+when room 5 => end
+  nudge: This is the last fight. Hang in there.
+  place: Nothing hidden here.
+  action: Get through the room to finish the location.
+secret: The big door in the first room leads to a side room with bullets and an extra life.
+
+[ARCMAR] Mardi Gras
+when room 0 => room 1
+  nudge: Up and right.
+  place: The way out is at the top right.
+  action: Climb to the top right and walk out.
+  show: 303 -173
+when room 1 piece 0 => piece
+  nudge: Stand somewhere central and try pulling.
+  place: The plank in the middle, above the purple door.
+  action: Stand on the plank in the middle, above the purple door, and pull.
+  show: -61 -46
+when room 1 piece 1 => room 2 via 3
+  nudge: Piece in hand. Onwards.
+  place: The way on is at the top right. (The purple door is a side room.)
+  action: Climb to the top right and walk out.
+  show: 274 -186
+when room 3 => room 1
+  nudge: A side room. Back you go when you're done.
+  place: The way back is at the right.
+  action: Walk out at the right.
+when room 2,5 => end
+  nudge: The end is near the top of this room.
+  place: Look for a small spot at the top, a little left of the middle.
+  action: Stand at the top just left of the middle until the location ends.
+  show: -60 -120
+
+[ARCMIA] Miami
+when room 0,1,2,3 piece 0 => room 4 via 0,1,2,3
+  nudge: The middle screen holds something.
+  place: The screens lie three by three; the middle one is straight up from the middle of the bottom row.
+  action: Swim to the middle screen.
+when room 4 piece 0 => room 5
+  nudge: Those three posts on the top logs can be knocked over.
+  place: Dash into the posts on the top logs with the pull key. The post on the left vertical log puts them all back.
+  action: Knock the left and right posts down and leave the middle one up (on easy: all three down). Then swim to the screen at the right.
+when room 5 piece 0 => piece
+  nudge: Something appeared here, tucked in among the logs.
+  place: A treasure chest, at the bottom right, inside the logs.
+  action: Swim into the chest from above and press pull.
+  show: 144 186
+when room 0,1,2,3,4,5,6,7,8 => room 10 via 0,1,2,3,4,5,6,7,8
+  nudge: Time to swim out.
+  place: The way out is at the top right screen. Eels and crocodiles block some rows; a shot moves an eel for a moment.
+  action: Make your way up to the top right screen and swim out at its top right.
+  show: 261 -150
+when room 10,11 => end
+  nudge: You made it!
+  place: Nothing to find here.
+  action: Just watch.
+secret: In the screen above the start, a reed hangs over a strip you can only reach from below. Knock it, and a whirlpool in the bottom right screen opens for a bonus.
+
+[ARCMIA1] Miami bonus
+when => file ARCMIA
+  nudge: A strange place. Find the way out.
+  place: The purple portal leads back.
+  action: Swim into the purple portal.
+
+[ARCWAS] Washington
+when room 0 => room 1
+  nudge: Climb towards the top right.
+  place: The way out is at the top right.
+  action: Climb up to the top right and walk out.
+  show: 260 -185
+when room 1 => room 3 via 2
+  nudge: Missiles make fine rides.
+  place: The way out is at the top right.
+  action: Ride and climb to the top right and walk out.
+  show: 268 -131
+when room 2 => room 1
+  nudge: Grab what you can!
+  place: The purple portal leads back.
+  action: Take the coins, avoid the bombs, and go into the portal.
+when room 3 piece 0 => room 4
+  nudge: There's something to pull on the roof.
+  place: The blue safe on the roof works a lever. After that, the water tank at the right is the way on.
+  action: Pull the blue safe on the roof, then pull at the water tank at the right.
+  show: 166 157
+when room 4 piece 0 => piece
+  nudge: One of these three panels hides the piece. Bring some health.
+  place: Stand under a panel and shoot upward. The first two shots always miss, and each costs a point of health.
+  action: Come with at least three health. Shoot up under the panels until the right one gives the piece.
+  show: -6 189
+when room 4 piece 1 => room 3
+  nudge: Got it! Back to the White House.
+  place: The way back is at the bottom left.
+  action: Walk out at the bottom left.
+  show: -241 184
+when room 3 piece 1 => end
+  nudge: Now finish up at the White House. Don't lose a life on the way, or the piece is lost too.
+  place: Go up to the top of the White House, in the middle.
+  action: Climb to the top middle of the White House.
+  show: -2 -184
+secret: In the Pentagon, bump three enemies to stun them and then hit them. Beat the third one on the top left platform, under the launcher box, and wait there when it blinks.
+
+[ARCNEW] New York
+when room 0 => room 1 via 3
+  nudge: Up and to the right.
+  place: The way on is at the top right. (The door at the right leads to a side room.)
+  action: Climb up to the top right and walk out.
+  show: 234 -194
+when room 3 => room 0
+  nudge: A side room. Back you go when you're done.
+  place: The way back is at the bottom right.
+  action: Go to the bottom right.
+  show: 241 186
+when room 1 piece 0 => file ARCNEW1
+  nudge: A door hangs in the air here. It might give way.
+  place: The door hangs above the small platform in the middle. The moving platforms take you there.
+  action: Ride to the middle platform and belly-bump the door, facing it, until it gives way (three times). Bring at least three health.
+  show: 0 0
+when room 1 piece 1 => room 2
+  nudge: Onwards, to the right.
+  place: The way on is at the right.
+  action: Make your way across to the right and walk out.
+  show: 299 -52
+when room 2 => room 5
+  nudge: Keep heading right.
+  place: The way out is at the right.
+  action: Walk out at the right.
+  show: 263 -89
+when room 5 => end
+  nudge: Almost there!
+  place: Nothing to find here.
+  action: Just watch.
+
+[ARCNEW1] New York rooftop
+when => file ARCNEW via 1,4
+  nudge: A giant ape! Show it who's boss.
+  place: Shoot it many times. Try not to be hit while you're down to your last health point.
+  action: Shoot the ape fifteen times. Arrive with at least three health, or the piece is lost.
+
+[ARCWOO] Woodstock
+ending: The good ending: arrive with all ten pieces before 1 pm.
+ending: Arrive on time with pieces missing, and the ending is a different one.
+ending: Arrive after 1 pm, and the ending is different again.

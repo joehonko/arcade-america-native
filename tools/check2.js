@@ -1,0 +1,4 @@
+const L=require('./lib7lb.js'),Z=require('./lzw.js'),fs=require('fs');const D='../../ARCADE/';let n=0,ok=0;const pics=[];
+for(const f of fs.readdirSync(D).filter(f=>/^ARC.*BIN$/.test(f))){const x=L.open(D+f);for(const r of x.res)if(r.type===1&&r.size&&!(x.b.readUInt16LE(r.off+8)&0x80)){n++;const w=x.b.readUInt16LE(r.off+4),h=x.b.readUInt16LE(r.off+6);const z=Z(x.b,r.off+20,r.off+r.size,w*h);if(z.ok)ok++;else console.log(f,r.id,r.size,z.o);if(z.ok)pics.push([f,r.id,w,h,z.out,L.palette(x)])}}
+console.log('LZW',ok,'/',n);const per={};const sel=pics.filter(p=>(per[p[0]]=(per[p[0]]||0)+1)<=8&&/ALA|VEG|ARCADE|RUS/.test(p[0])).slice(0,30);
+const W=1600,H=1200,rgb=new Uint8Array(W*H*3);sel.forEach((p,i)=>{const X=(i%6)*266,Y=(i/6|0)*200;for(let y=0;y<198;y++)for(let a=0;a<264;a++){const c=p[4][(p[3]-1-y*3)*p[2]+a*3];rgb.set(p[5][c],((Y+y)*W+X+a)*3)}});console.log(sel.map(p=>p[0]+'#'+p[1]).join(' '));fs.writeFileSync('out/bg.png',L.png(W,H,rgb));

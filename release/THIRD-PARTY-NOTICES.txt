@@ -1,0 +1,31 @@
+Arcade America engine: other people's software inside this download
+====================================================================
+
+This download holds no part of Arcade America itself. Arcade America is
+(c) 1996 7th Level, Inc.; you need your own copy to play. The engine reads
+your copy and never changes it.
+
+It does hold these programs by other people, under their own licences:
+
+.NET runtime (inside arcadeamerica.exe)
+  (c) .NET Foundation and Contributors. MIT licence.
+  https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
+
+MonoGame 3.8 (inside arcadeamerica.exe)
+  (c) The MonoGame Team. Microsoft Public License (MS-PL).
+  https://github.com/MonoGame/MonoGame/blob/develop/LICENSE.txt
+
+SDL2 (SDL2.dll)
+  (c) 1997-2025 Sam Lantinga. zlib licence.
+  https://github.com/libsdl-org/SDL/blob/SDL2/LICENSE.txt
+
+OpenAL Soft (openal.dll)
+  (c) Chris Robinson and contributors. GNU Lesser General Public License,
+  version 2 or later (parts under the BSD 3-Clause licence).
+  It is a separate file so that you may replace it with your own build.
+  Source: https://github.com/kcat/openal-soft
+  Licence: https://github.com/kcat/openal-soft/blob/master/COPYING
+
+Not in this download (you fetch them yourself if you want them; see README.txt):
+  waifu2x-ncnn-vulkan by nihui, MIT licence, for HD pictures.
+  whisper.cpp by ggml-org, MIT licence, and a Whisper model, for captions.

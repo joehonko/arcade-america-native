@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArcadeAmerica.Formats</RootNamespace>
+    <AssemblyName>ArcadeAmerica.Formats</AssemblyName>
+  </PropertyGroup>
+</Project>

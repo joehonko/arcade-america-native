@@ -1,0 +1,121 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using ArcadeAmerica.Engine;
+using ArcadeAmerica.Shell;
+using Xunit;
+
+namespace ArcadeAmerica.Tests;
+
+/// <summary>The program without its window: the game on its own thread in real time, the engine's menu over it, saving and loading.</summary>
+public sealed class SessionTests : IDisposable
+{
+    const int F5 = 0x74, F9 = 0x78, F10 = 0x79, Enter = 0x0D, Down = 0x28, Esc = 0x1B, RightKey = 0x27;
+
+    readonly string _folder = Directory.CreateTempSubdirectory("aa-session").FullName;
+    readonly List<Machine> _machines = [];
+    readonly List<string> _events = [];
+    readonly GameSession _session;
+    readonly PlayerShell _shell;
+    readonly SaveFolder _saves;
+    readonly Stopwatch _clock = Stopwatch.StartNew();
+    bool _active = true;
+
+    Machine Now => _machines[^1];
+
+    public SessionTests()
+    {
+        var silent = new NoOutput();
+        var options = new EngineOptions(silent);
+        var bindings = new Bindings(options);
+        var input = new GameInput(bindings);
+        _saves = new SaveFolder(Path.Combine(_folder, "saves"));
+        _session = new GameSession(() =>
+        {
+            var m = new Machine(new MachineSettings(GameFiles.Open, silent, silent, silent) { CanPlay = n => n == "ARCALC.BIN" });
+            lock (_machines) _machines.Add(m);
+            return m;
+        }, GameFiles.Open, "ARCALC.BIN", input, on => _events.Add(on ? "silent" : "sound"));
+        _shell = new PlayerShell(_session, input, options, bindings, _saves, () => "");
+    }
+
+    public void Dispose() { _session.Stop(); Directory.Delete(_folder, recursive: true); }
+
+    void Run(int milliseconds) { for (long end = _clock.ElapsedMilliseconds + milliseconds; _clock.ElapsedMilliseconds < end; Thread.Sleep(5)) _shell.Update(_clock.ElapsedMilliseconds, _active); }
+    void Until(Func<bool> what, int most = 30_000, [CallerLineNumber] int line = 0) // only against a hang: a busy computer can starve the game thread for seconds
+    {
+        for (long end = _clock.ElapsedMilliseconds + most; !what(); Thread.Sleep(5))
+        {
+            _shell.Update(_clock.ElapsedMilliseconds, _active);
+            Assert.True(_clock.ElapsedMilliseconds < end, $"too late: waited {most} ms at line {line}");
+            Assert.Null(_session.Error);
+        }
+    }
+    void Key(int key) { _shell.KeyDown(key); Run(40); _shell.KeyUp(key); Run(40); }
+
+    [SkippableFact]
+    public void ThePlayerSavesStopsAndGoesOn()
+    {
+        GameFiles.Open("ARCALC.BIN");
+        _session.Start();
+        Until(() => _session.Moment != null);
+
+        // The menu holds the game's time and silences it. Losing the focus meanwhile means nothing to the scripts, which would skip a scene
+        _shell.KeyDown(F10);
+        Until(() => _shell.IsMenuOpen);
+        _shell.KeyUp(F10);
+        Run(50);
+        uint held = Now.Now;
+        _active = false;
+        Run(300);
+        _active = true;
+        Run(100);
+        Assert.Equal(held, Now.Now);
+        Assert.Equal(["silent"], _events);
+
+        Key(Down);
+        Key(Enter); // Save
+        Key(Down);
+        Key(Enter); // Slot 1, at once or after the fade that begins the level
+        Until(() => _saves.Read(1).Game != null);
+        if (_shell.IsMenuOpen) { Key(Esc); Key(Esc); }
+        Assert.False(_shell.IsMenuOpen);
+        Until(() => Now.Now > held + 200);
+        Assert.Equal("sound", _events[^1]);
+
+        // Quick save and quick load: a new machine at the moment of the save, which waits for the player
+        uint before = Now.Now; // the save is made between these two readings, however slowly this thread runs
+        _shell.KeyDown(F5);
+        Until(() => _saves.Read(SaveSlot.Quick).Game != null);
+        _shell.KeyUp(F5);
+        uint saved = Now.Now;
+        Run(500);
+        _shell.KeyDown(F9);
+        Until(() => _machines.Count == 2 && _session.IsHeld);
+        _shell.KeyUp(F9);
+        Run(100);
+        Assert.InRange(Now.Now, before - 400, saved + 60);
+        held = Now.Now;
+        Run(200);
+        Assert.Equal(held, Now.Now);
+        Assert.Contains("press any button", _shell.Notice);
+        _shell.KeyDown(RightKey); // a direction alone does not end the wait
+        Run(100);
+        Assert.Equal(held, Now.Now);
+        _shell.KeyDown(0x20);
+        Until(() => Now.Now > held + 100);
+
+        // A save from other game files is refused, and the running game goes on
+        var good = _saves.Read(1).Game!;
+        _saves.Write(SaveSlot.Quick, good with { Files = [("ARCALC.BIN", "0000")] });
+        Key(F9);
+        Until(() => _shell.Notice?.Contains("another version of the game files") == true);
+        Assert.False(_session.IsHeld);
+        _saves.Write(SaveSlot.Quick, good with { State = good.State[..^500] });
+        Key(F9);
+        Until(() => _shell.Notice?.Contains("cannot be used") == true);
+        var running = _machines[1]; // the later ones were only tried
+        held = running.Now;
+        Until(() => running.Now > held + 100);
+        Assert.Null(_session.Error);
+    }
+}

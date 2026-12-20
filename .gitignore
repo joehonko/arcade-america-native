@@ -1,0 +1,39 @@
+# Original game files: supplied locally, never committed
+/ARCADE/
+/ARCADE-relaxed/
+*.[Bb][Ii][Nn]
+*.[Ee][Xx][Ee]
+*.[Dd][Ll][Ll]
+*.[Dd][Rr][Vv]
+*.[Tt][Tt][Ff]
+*.[Ff][Oo][Tt]
+7THLEVEL.INI
+
+# Output of the tools: decoded art, script listings, disassembly
+/tools/out/
+*.asm
+
+# Saved games hold pictures of the game
+*.aasave
+
+# HD pictures made from the game, and the converter's work
+*.hdpack
+/hd/
+
+# Images and sounds here are game-derived
+*.png
+*.bmp
+*.jpg
+*.wav
+*.mid
+
+# Build output
+bin/
+obj/
+/dist/
+.vs/
+*.user
+*.zip
+
+# Test reports, one per run
+TestResults/

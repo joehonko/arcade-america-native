@@ -1,0 +1,442 @@
+{
+ "ARCADE.BIN": {
+  "counts": {
+   "1": 1349,
+   "9": 23,
+   "11": 9,
+   "12": 249,
+   "14": 2,
+   "15": 176,
+   "16": 441,
+   "17": 124,
+   "18": 106
+  },
+  "hashes": {
+   "scripts": "6cb6ab475e64c0a21ecd167f8658f81ee8af21153af6306da5b70065d3eacf95",
+   "paths": "4e267708fbc8899e8eb2ecc593ed105102076589b34ef61d9450c3bf155db2a7",
+   "sprites": "082fc0d390e32b62c3b44721abbd05a9c3c4f316e04ac5a5a4f16e3cbe23c48f",
+   "texts": "f3ab33deddec3f1f329fad8099b7b5803beede06075b249355b396fbc4c51541",
+   "bitmaps": "e5795033fc0483a79f741b9db4d14fd8eb4403b4e3f82991ac4f9fcb0a5f0815",
+   "soundLowFirst": "06b1592ab538a3f2646f41792f8718267a7f03a2799338d59a9b5df39f06ed11",
+   "soundHighFirst": "7443013e94f7336d6797c36c242eec28cee1578995775c9859f02590c51bf23e",
+   "placedImages": "556763e91e6faa77056751352b50087d2cf467944244aba170529815cc4a8357",
+   "operationLists": "152d88331161d4fbda03dd679574b1c8299b4bb2c049e441657887149edbeceb",
+   "palettes": "2070b7bc290e82acc7383152562bd10993d8b834d242d5be8625195c6abfc57d"
+  }
+ },
+ "ARCALA.BIN": {
+  "counts": {
+   "1": 1481,
+   "4": 4,
+   "9": 135,
+   "11": 25,
+   "12": 1151,
+   "14": 3,
+   "15": 310,
+   "16": 974,
+   "17": 300,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "4705b4e1cf99ea48af723f0c4a9fd86a6bc28dec52b9d8fba6e0ac59adc57320",
+   "paths": "bb8293d162c345a666f90a3cb1fc7e22bf39f82abd5b132e70e2d54ff0ae26c1",
+   "sprites": "a85a515535609346a9d5266a080007dadfd84347ee150e554564dbf89f21550b",
+   "texts": "f8b81152e89bcddd6660cd78a0caf3a40dbf931ddaecc88cbb697fac8e0a53c2",
+   "bitmaps": "43be841f7bac0cd859e90c9507272c8db2dc38ea1b7b96bf168e4fddc126f814",
+   "soundLowFirst": "8a619eb680d9af698ec42ea31c043381bb8c3736d5a9b267e6cf7c7499b2e957",
+   "soundHighFirst": "4318b96333afe3bf2734b154fcc36a99f143467e8b864f272facbd2f75d6ccc9",
+   "placedImages": "a40c60969f4c6cdb7a95d89057f3cdc39f0e4982af45c90be5e4f99d518def28",
+   "operationLists": "ffd01cbdd8f5678fa18319e8c77e3eca71da2a4311e79bba9c8ae14dd2e405c8",
+   "palettes": "58fecdcff2f2eb580b53c162d29d3303af18afdf7bc1b828348b47bb26b7311f"
+  }
+ },
+ "ARCALC.BIN": {
+  "counts": {
+   "1": 1960,
+   "4": 4,
+   "9": 141,
+   "11": 34,
+   "12": 1400,
+   "14": 3,
+   "15": 462,
+   "16": 1086,
+   "17": 448,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "cb2f4998a8e44ecd4e193993cb3feb4c02df9ac310b176a9a61aae663328bb50",
+   "paths": "daeee930e679981942236eb6dd2bfd1a3380eb3a7f19997b37ea6f624cc6d35e",
+   "sprites": "1ca40f3817630f6f82e043d7c1273b14eeede4eacaa91283a581729c8cc1fa68",
+   "texts": "041374d9090a5d0ded4fa1ef11d54566e220499f374360963ffcd47a6f9217a1",
+   "bitmaps": "671954749ce87ca67ae24ca85ddc69faf1366faee3ca149c4b68ab28a080be09",
+   "soundLowFirst": "a1b3baf55f597e76245985ec06bebd5fad0ed453c472bbedc7d2745a9b5bb6ce",
+   "soundHighFirst": "6e322c2838a7e3f1d7043e853f7279dec014e54bfdabadbfd5559fdc1363a558",
+   "placedImages": "1bc50f0d1c98d4caa974c154576f42814f91dc4c9387dcc8e3afaa414a0a2d03",
+   "operationLists": "086caa9ea691f2f6e0cf9537059e737b0371fefa0b50755003b42e122ef9c8b6",
+   "palettes": "ee0966bb3d79c363161cce260ae7c926d2620f3a90fa4e04fd6ebb0b7ab82925"
+  }
+ },
+ "ARCCAN.BIN": {
+  "counts": {
+   "1": 1110,
+   "4": 4,
+   "9": 120,
+   "11": 20,
+   "12": 970,
+   "14": 8,
+   "15": 260,
+   "16": 949,
+   "17": 195,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "f6126d1c7c83932da5472b95cd255a079690cb98e763fa8e19e870784edb7964",
+   "paths": "50bf06018219797daf3297701341de6b9015e612c839dcd7e3c188964b1bd2b1",
+   "sprites": "53af1052f12807b219e591bb781c769aa51d7f9b376ce825da01cf7344d8bc11",
+   "texts": "f8b81152e89bcddd6660cd78a0caf3a40dbf931ddaecc88cbb697fac8e0a53c2",
+   "bitmaps": "3848dfe5f751f93bdd9a64245676130b1bd7e8c5a7c0c8182f9f32153a280248",
+   "soundLowFirst": "a3dff32fe76cc7f71dcdf01691bb11473e223f64f578ba7407d08b3ad8d35d86",
+   "soundHighFirst": "3653ce948a1a2039a842a47f3a4d4fb41fe4a21f8cbd5e25a796c6122c1d6561",
+   "placedImages": "03432117b82408552229baa7d55e1623291366b62174e4058fb39834a047fa2a",
+   "operationLists": "d0b61734d37ef1dd72a0759e33a594e6b82fef87fa8e0037c1c603ccde3e4bf5",
+   "palettes": "48cf83b4de37a26f529d77842aa5b9dc049b1b71007efaf9c3b0096f18f5da7f"
+  }
+ },
+ "ARCMAP.BIN": {
+  "counts": {
+   "1": 2117,
+   "4": 89,
+   "9": 146,
+   "11": 12,
+   "12": 3029,
+   "14": 3,
+   "15": 313,
+   "16": 783,
+   "17": 318,
+   "18": 140
+  },
+  "hashes": {
+   "scripts": "e7e74db258f3d3537e082a5452417aa6b4e33f602c3250ca99294f1f761b8a94",
+   "paths": "9b8955e6a70e3b222897b3d3bfa77b702ebb8d2d0df66ec90afd5ecbda453d54",
+   "sprites": "0910a83a488f38b30c4b8f23fe568b9151c0450e62ff703e20368adc50c5d3f4",
+   "texts": "ec087e1b756ce1404e11b1f40283400a3dbae4aa3e5c8371da7708766c8ecd84",
+   "bitmaps": "00906b7a1ccd7e3705cb5da563b01d0199af12c680af4906cd9b895ea6fe90a8",
+   "soundLowFirst": "39685c3e0a69173ec3d8396818274a67ebae6e57bc59bf1fc75f3b6d01ad597e",
+   "soundHighFirst": "3590b624e4d931dddb1955bf3d81fe67e8c6558af7a14230738b139c4ac62bf9",
+   "placedImages": "cc6de11182252ed10c67319b72b1033c21dbe11975c40baa2f7bbf6a98e03174",
+   "operationLists": "724d04f5da4705419193dd6ff3c86afb79c2ad902427ca01dcaa461912bd005a",
+   "palettes": "1afda7b9e4f34533a3e6191f3fbbbbb5a4c2d0017651aaa670430fe2180bde8e"
+  }
+ },
+ "ARCMAR.BIN": {
+  "counts": {
+   "1": 1247,
+   "4": 4,
+   "9": 134,
+   "11": 24,
+   "12": 1334,
+   "14": 3,
+   "15": 280,
+   "16": 927,
+   "17": 267,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "6e3b23923ca0c807ee77c9200f5e1337f5de4bea0d512741fb9e4a722a4d5104",
+   "paths": "0dcdc213e950d8e0ac8f96df416caab08f806755b5a8765095f08d9823fa2216",
+   "sprites": "790c7fdfbfe247f9373b48a64048482bbeaa1083771de73a38003f157b95bd17",
+   "texts": "de1ab6d17082c21dd9737c2199f713a8cb368ce774ab9ad5c8c936f4cd9e8953",
+   "bitmaps": "92fa6c3a83e939296b3a278d600f1afc501643ec8cc9afa5015d2520817584f0",
+   "soundLowFirst": "19baa6d5161242ff0d1c1897511ffa9d447d7542032509deb0b4b1ab4781940f",
+   "soundHighFirst": "e3d405c5ee4d2452ce8fb5e4a1bf0e817bab26bd794fec3d90226f05674cc1a4",
+   "placedImages": "4c18646ec74f0aac155a3b06ad4b8854a6b1a869580379963a3a4a70aa6506cc",
+   "operationLists": "fd523eb109464487109595fdf1d6b0a3e1a94615f5cd50cbf55913283c3f6256",
+   "palettes": "922c275bd10b3a06646fe89ab2d0934299e73315bc297a0e5ef16b89e999a9e5"
+  }
+ },
+ "ARCMIA.BIN": {
+  "counts": {
+   "1": 1362,
+   "4": 4,
+   "9": 113,
+   "11": 46,
+   "12": 1425,
+   "14": 3,
+   "15": 170,
+   "16": 828,
+   "17": 205,
+   "18": 132
+  },
+  "hashes": {
+   "scripts": "f3187f7b9f0ea8f4cfc1567ae489ae9be4dc122168d3497c7dd56bbce8a098fc",
+   "paths": "c65ed36ff9b055fee4a0e287bdde634ddbfbfb9edc1a96856c2472b64a1476ee",
+   "sprites": "079f061932377fa66d8ec7c4a0e91c453393d294adc258e5e5b286a0cdd906cc",
+   "texts": "5b524ac394666d3b29b470a3d7e6e2f607b98caa3efdf01397594cef32eff3cc",
+   "bitmaps": "34edaa3517e96feb968c9bdb90f3e62145b2f2ba29db774ea0fff4bc33a3883a",
+   "soundLowFirst": "9782f6f2bc4b802564109aa08dcba2aaaaf7ccde281ecde32d6a74443c83a477",
+   "soundHighFirst": "d45f75f79b71980e32f34fe3ed5f5bfddd0c3d076a7f5b02cac663c5a59f5a3b",
+   "placedImages": "950470154a64908393938db3f0da861979441b83b504217391e6b2e15346e2ad",
+   "operationLists": "fa793467f2e2327b7db5e1e2a5a0927032505863783de8e4dbce4bbdc85c3faa",
+   "palettes": "c3fbeadb2db600c2360d88240ddbff2a9aaec3c423a0cf43ca9ba177080ae8c4"
+  }
+ },
+ "ARCMIA1.BIN": {
+  "counts": {
+   "1": 704,
+   "4": 3,
+   "9": 94,
+   "11": 17,
+   "12": 425,
+   "14": 3,
+   "15": 119,
+   "16": 726,
+   "17": 141,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "1fb0a24953326bc820b62459a6dc9e274d9de8f933d93f297ebd2b38d62c4007",
+   "paths": "8b07a254fb45a1f25d57adcc0bea7b64a1003670568789ab9a63858367503e66",
+   "sprites": "d2897a18da331db043661deb6d1b2e6dd65d8dc85938c57a0142fbb2a535dd25",
+   "texts": "73c778693771b0415190c71d243196e6adb2c74b7c875e9e35854f300a3eeb25",
+   "bitmaps": "1feb55c021d59e75a5e64b8d8085ae8f97317b667b4da70be5846b0ac8dad198",
+   "soundLowFirst": "e63c55ad6ba0450a759d0d03618a96077e3f2f524a8cceffef307d1d2f9f5477",
+   "soundHighFirst": "e9e67b3554d80524fd7c132dbbaf17aa31e945d937a495f6fa144fb2ddb32e5f",
+   "placedImages": "3b5f72dfe3837e745ad12e31d2ba3c7575987ba1976a8eab6df705ba1b0adc66",
+   "operationLists": "8ec443367fe9cd323787fd44db006e4711017c3ad2db20c894c4d178faf7afcf",
+   "palettes": "c3fbeadb2db600c2360d88240ddbff2a9aaec3c423a0cf43ca9ba177080ae8c4"
+  }
+ },
+ "ARCNEW.BIN": {
+  "counts": {
+   "1": 1293,
+   "4": 4,
+   "9": 121,
+   "11": 20,
+   "12": 1048,
+   "14": 3,
+   "15": 280,
+   "16": 987,
+   "17": 230,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "98b40bfb2f7f51141422c4bca472ab2294bb0044a2de111bbf646644fb04de52",
+   "paths": "d04c622b620d84f88f9aa51bbbfd2b5c90e788029a5ed2f5bfe0a86ef488bba3",
+   "sprites": "f840c27efaf0cda8a96efeff2eff7f494bc335aedd0f09cce0eadbdb8cfd9780",
+   "texts": "5dabdabbd65b452b42674c48d465fc145e6de18bf041d5d013a1e9c599e783da",
+   "bitmaps": "5a9f8503631acd49e320a199d2046229035ce4949d395604c96dec803150ff04",
+   "soundLowFirst": "8fd4f648c35be82c5302f85dcc188ac5d7ec534def35020391bdfbff5c1a4e83",
+   "soundHighFirst": "5955e2d3c524bf79d7b277c5cd9760f92d9f12b56af2da10e08ec41d98b3b9ae",
+   "placedImages": "babb8bb7f9e86f88db484ce847b077ff0b815b17c9faae0b4f0d046738e26314",
+   "operationLists": "dc3ee74df1ac12a15599f40382c322beee1ca78ebdb949bd69268d111ae7d51a",
+   "palettes": "73bac496da9d7125ebf1c11a6d731aa408e6c97e4079939b737ea8c1d1b22f34"
+  }
+ },
+ "ARCNEW1.BIN": {
+  "counts": {
+   "1": 621,
+   "4": 3,
+   "9": 95,
+   "11": 31,
+   "12": 432,
+   "14": 3,
+   "15": 92,
+   "16": 638,
+   "17": 134,
+   "18": 132
+  },
+  "hashes": {
+   "scripts": "c5576c53f936ba72ad4e58e609ef75dc15ab487d4fcbe2bd76e6085c82d53b70",
+   "paths": "5767e4ea902edb761129be05ff7bacc65d208eaa3bc9cc05c3d2f5073791a810",
+   "sprites": "7a767529891665f4d632ad22de6db727ea6fc5d2c52c2aebde90d979f37e661e",
+   "texts": "8cd46042d2fcc3b168494e12020d84f1f8f9d9d42156a667a6b6d5d052fd6828",
+   "bitmaps": "2c9601229546966836ef01daa7cc719265b92f984719b3204aae1bf2891cf31e",
+   "soundLowFirst": "142bfbfce136642b0b36cb605e2c171074d750ad54cf8a5f28ac5140e745b2eb",
+   "soundHighFirst": "2b7a228b24f9ac3d7ef40ebb671e954a797ed401680e8900b8d6b4c06eb0ce75",
+   "placedImages": "db9f7eeae525709ede076e1e448a8955af233a566f9ca59a2e61c52b52a6159a",
+   "operationLists": "2b5e5b7e0255697ac04998122844e93e8f95382c8f17f71581568bbee8ce8a88",
+   "palettes": "73bac496da9d7125ebf1c11a6d731aa408e6c97e4079939b737ea8c1d1b22f34"
+  }
+ },
+ "ARCOKL.BIN": {
+  "counts": {
+   "1": 1356,
+   "4": 2,
+   "9": 109,
+   "11": 47,
+   "12": 1206,
+   "14": 3,
+   "15": 183,
+   "16": 776,
+   "17": 206,
+   "18": 132
+  },
+  "hashes": {
+   "scripts": "5fafee3b3315051a6b157c32507a0fe475c5b6a932ebd217b66126358a1016a7",
+   "paths": "0cef072db3ec4a02a2e813dcbf88fbe6cbcb059c492dba362a657e878a2d6907",
+   "sprites": "42404f49904350b8672828fa3cfc1df850bbe4aef15ac2783c95a4f9df31cc77",
+   "texts": "0b27d89a1b6d360426e4a43115f4c8706929f7a6d3da8d35831cd13572b16008",
+   "bitmaps": "f10c5953b6cbfea70fa1380c431dc26f083f192faa9249db0035d05736c0d2d3",
+   "soundLowFirst": "89d48ae6811de92a8280856930a3c9a73d65e3188fe28f5bbc9e76d41fc72fc9",
+   "soundHighFirst": "6a6aadb649f0ef2ae5c6e142e322c380bead0b530c929485f3e2bca7bc090f44",
+   "placedImages": "2c189da73490f2b6525e08369757435561d38c0f7a111588a876623c56d939ff",
+   "operationLists": "38d98a8b2797c6e2ee11da659aa9418c8d73054f49dfc7150d216935641ebc79",
+   "palettes": "6bb51278879126695e54d09e007776458796273a011d15ddad567ad4ca58e1bd"
+  }
+ },
+ "ARCOKL1.BIN": {
+  "counts": {
+   "1": 741,
+   "4": 1,
+   "9": 96,
+   "11": 17,
+   "12": 448,
+   "14": 3,
+   "15": 137,
+   "16": 723,
+   "17": 167,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "ce58d00a320c0a10e76920ced505e5c260ef5d3d3fd51f3bfdadc129e525e4ae",
+   "paths": "9777c96ba37df740c9b15a470ab3d5baef98ab243760c70b0715d17b61e0f05d",
+   "sprites": "cdb0395e318e397b69c54ae664e5d52cb893ec65a69213e5f8d3641eeb643099",
+   "texts": "3eef20b5e7e1a7a9fefb53e5d28bfe2c3fb18333e877127fba219777b76a7734",
+   "bitmaps": "5a1eb9fdd2c8c9c720a2cf1e87e27d5d0520fb9aff740c834d41098f1bdb7d33",
+   "soundLowFirst": "992f23c38a22d8cd097645edfdd1d547a7df8ed958bc1922f995d24f258f394c",
+   "soundHighFirst": "24f12a423ba2194767a1c27f1769fe1617dfcec7f983b25738604cbc9169263d",
+   "placedImages": "271dbb7096785213c7bcee25c5bb0312b184e85830c95b7cd9097b767e35cf0b",
+   "operationLists": "3f0996d15e9faf5b56cb2dbde8ccebc9e908c625d164a14fe7a1cd4523ac2216",
+   "palettes": "6bb51278879126695e54d09e007776458796273a011d15ddad567ad4ca58e1bd"
+  }
+ },
+ "ARCRUS.BIN": {
+  "counts": {
+   "1": 1141,
+   "4": 4,
+   "9": 132,
+   "11": 21,
+   "12": 890,
+   "14": 9,
+   "15": 266,
+   "16": 971,
+   "17": 201,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "fda2b2015e5764ecfcc2320325dcc00eeafeb330453bd33ba1bbcba6297236dc",
+   "paths": "196d28fd635e5ab1aef205313f0a51098411f5ddd9f9e74e26bf881d4b41e0ee",
+   "sprites": "8f634448c0182e88edef75c156dc1884f78113353325d57f96737fc6574c1360",
+   "texts": "f8b81152e89bcddd6660cd78a0caf3a40dbf931ddaecc88cbb697fac8e0a53c2",
+   "bitmaps": "e255a3b7d15ef81b5c2aa144f81c66bbd8fd0d4a36e14371412830e1a7750cfa",
+   "soundLowFirst": "07fcd49843823d5eceaf3781ecafe5c8c653baabb92fa5692dc38997ef51859f",
+   "soundHighFirst": "ea86e62fff4cb354d271aecb77c8be391dfdb485957210e131ae8a87afbcaf26",
+   "placedImages": "bae03513dd8a72c23adba246d76c5cca10f2a0b649df3b5a1e492904b8085945",
+   "operationLists": "18d6e3d681ad9cc7aacee5a4a0b882bf1222d8d66a2748f893dbbba5dd69fb7f",
+   "palettes": "9cf2b1df13f176ea110840e58674a788b5442fa6dd2e88f5f19f56e269ff3322"
+  }
+ },
+ "ARCSETUP.BIN": {
+  "counts": {
+   "1": 137,
+   "4": 1,
+   "9": 21,
+   "11": 13,
+   "12": 64,
+   "14": 3,
+   "15": 67,
+   "16": 461,
+   "17": 154,
+   "18": 213
+  },
+  "hashes": {
+   "scripts": "f888a4c4680241e9424fd6ec86270723eb6a8f2fa80edaa273ddd32283b2b61c",
+   "paths": "6860bfeed3290ca493dfbf9c61976944486eab0331f85681e3c6079c7bbd9863",
+   "sprites": "f138e9f9b5453782ee32868a50d09ea1c29d268d7da9780fc92a42db167f7e53",
+   "texts": "cb6c85fc10e435c7558e5c65e0b9e8bf5df95ccd84c8ad3a9819333369d5b782",
+   "bitmaps": "76a85dacc9d9cc366a68441e2a6940ab74a564603a48708782b0c5f8603e125b",
+   "soundLowFirst": "ac72d6d539a23a39ff1eded8d38d90decc317c76fb47cf37a310759a919eaecc",
+   "soundHighFirst": "ae196e1c86dbd143f8a3cda3e3f307dacf2fc052c94a4ae8412be0b9f8060ee2",
+   "placedImages": "63e77f1834dcf7c54fdd0cb2b3f76f9d7b1e1f0ac26c832e539bb9a5543f045f",
+   "operationLists": "8110fda9419709ba769caa597288408e723cef4d961f67c84dffd7b20fd2f01d",
+   "palettes": "919104af323f9dbe05da68b050a246529ab32dc12d3c7a465a5459da3d596c6d"
+  }
+ },
+ "ARCVEG.BIN": {
+  "counts": {
+   "1": 1662,
+   "4": 4,
+   "9": 138,
+   "11": 20,
+   "12": 1520,
+   "14": 3,
+   "15": 373,
+   "16": 1028,
+   "17": 350,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "073e47ddf5387c0d098b76e97e284f3a939495e6fe3b8b86b5f8080fde1930b4",
+   "paths": "15ba3720640111cc910ac41d775c493fcad9f2eacd07c41e4fa0b5ef2ac3dc03",
+   "sprites": "4f7ae3d28d9006f06439a3f3e5d87747ace13e7da3340d8e9a4b4da5372e5378",
+   "texts": "97c36f87baa4a907acc394dc76a526305ce34e78019d3e67723235e6e3c789bc",
+   "bitmaps": "cf81c0e4bca7ed5b0e0cdbd7a18e1cea4532d4a37a8c3a504f54fe63b95e0f0a",
+   "soundLowFirst": "4913eda1a6e1489000e4278b9ac9917de84f4dc499266648f9e62cb6fb5c747d",
+   "soundHighFirst": "652e51985d7492183e960bd3513f286321ac1b0a50a1923b674226e5eab259d6",
+   "placedImages": "dd1a6ae219e30603c1bc1fab0605394744fb2e7feb6c2a8960b2117e6596a7a2",
+   "operationLists": "eec4f5c56f5b62d9fdcafef8128244e2c77671f3d3b176f00803d0ca47a5f021",
+   "palettes": "ac772165a22051395195649498579f87b2866b0600e6d391f0ac688607283dd0"
+  }
+ },
+ "ARCWAS.BIN": {
+  "counts": {
+   "1": 1058,
+   "4": 4,
+   "9": 117,
+   "11": 22,
+   "12": 882,
+   "14": 8,
+   "15": 236,
+   "16": 952,
+   "17": 192,
+   "18": 134
+  },
+  "hashes": {
+   "scripts": "c42b54d672aea338413fbb06a47433fa512aa8e1bbe520a66280ed9fae6f7133",
+   "paths": "a349954898d076c721841bc7a074929e77b836c14dd38119bced52429cf1a5d3",
+   "sprites": "740c1f581940e0dae0537cbffebfac43ec16804820b56aabfabe7607a98625ad",
+   "texts": "f8b81152e89bcddd6660cd78a0caf3a40dbf931ddaecc88cbb697fac8e0a53c2",
+   "bitmaps": "21b8410564440e22d128e08cbf3e0cc5649b91a6f6aaf7f061b244174caa4967",
+   "soundLowFirst": "ff95b85604da279e7c639c7c549b3671f02951d113824690f9abcfbcc322765e",
+   "soundHighFirst": "20ea76faad04de58b8124af2902329905bc6a9547b857d686ab5ce05a4861233",
+   "placedImages": "8bb5c38c8910b9a913feac034d62d879aec6f17709a3a5f1bfa66a8b313857a3",
+   "operationLists": "2106eaf794bd3af1289f3414ba72ba92f7dbed26b06f8c42353db5cbeaa92bd7",
+   "palettes": "248d5dd795a842b7d7e7255ba2e70bef4bf32423a78b1edaf1d1ec7ea3648617"
+  }
+ },
+ "ARCWOO.BIN": {
+  "counts": {
+   "1": 869,
+   "9": 18,
+   "11": 9,
+   "12": 1168,
+   "14": 2,
+   "15": 141,
+   "16": 340,
+   "17": 125,
+   "18": 106
+  },
+  "hashes": {
+   "scripts": "9656c7f819c392ac4787616cd01966be899215a7342e7552e5793c243f89887e",
+   "paths": "69e30b5ba686dc56419683988539d7d1c08b1e52fe300587978fdcffd047d941",
+   "sprites": "0e16ecf1049c1ffda01b3b751a62c291cd73c777d65c80a186814dbc2391b0e6",
+   "texts": "f3ab33deddec3f1f329fad8099b7b5803beede06075b249355b396fbc4c51541",
+   "bitmaps": "bb1b217a90b43d4e7124fdc23a64c746a1ab286bb27efe2bf5200a4ed71fab39",
+   "soundLowFirst": "55064b287b854253561c3d265ad0d580754cb73343f439f8651ae1c2d93c1880",
+   "soundHighFirst": "4d594f442576bfbcbc92ad19c494a62a9bf76b61714b7369ffd2d8f044b0b301",
+   "placedImages": "f3c564218f9521f4e8271bcd89c3d59f9f98da91493b6fc18c069c959b702124",
+   "operationLists": "152d88331161d4fbda03dd679574b1c8299b4bb2c049e441657887149edbeceb",
+   "palettes": "ef5550595e12364968c1ad0d9f219b5377677e3a2eb2f441f481ab6ab4264a89"
+  }
+ }
+}

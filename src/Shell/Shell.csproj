@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArcadeAmerica.Shell</RootNamespace>
+    <AssemblyName>ArcadeAmerica.Shell</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Engine/Engine.csproj" />
+    <ProjectReference Include="../Hd/Hd.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- our own tips (M6), read at start; the player may edit the copy next to the program -->
+    <None Include="tips.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- who speaks in each speech clip (M6 captions): names in our own words, never the words of the game -->
+    <None Include="speakers.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

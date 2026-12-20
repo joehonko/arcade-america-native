@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="src/Formats/Formats.csproj" />
+  <Project Path="src/Vm/Vm.csproj" />
+  <Project Path="src/Engine/Engine.csproj" />
+  <Project Path="src/Hd/Hd.csproj" />
+  <Project Path="src/Convert/Convert.csproj" />
+  <Project Path="src/Platform/Platform.csproj" />
+  <Project Path="src/Shell/Shell.csproj" />
+  <Project Path="src/Game/Game.csproj" />
+  <Project Path="src/Viewer/Viewer.csproj" />
+  <Project Path="src/Probe/Probe.csproj" />
+  <Project Path="src/Release/Release.csproj" />
+  <Project Path="tests/Tests.csproj" />
+</Solution>

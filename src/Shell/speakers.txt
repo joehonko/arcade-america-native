@@ -1,0 +1,11 @@
+# Who speaks in each speech clip of the game, in our own words (milestone M6, captions). Only names: never the words themselves.
+# One line per clip: file, clip number, a colon, the name. "FILE *: name" is for every clip of a file without a line of its own.
+# Clips without a name show "Someone speaks". The words come from the player's own captions.txt next to the settings.
+# Long clips that are not speech (scenes of talk and music) show only when captions.txt has words for them; so does speech whose line only
+# describes a sound, such as [door opens], unless it is named here.
+# 5462: the laughter in the opening scene (ROADMAP M3, Verified by recording); 2526: the ghosts' talk at the start of the level (M3).
+
+ARCALC 5462: The ghosts, laughing
+ARCALC 2526: The ghosts
+# 884: the player's character on the phone at the start, saying how little time is left to reach the festival (Hypothesis: from the words Whisper made and the scene shown while it plays, M6).
+ARCALC 884: The hero
