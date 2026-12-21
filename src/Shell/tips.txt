@@ -218,10 +218,11 @@ when room 1 => room 0
   place: The purple door leads back.
   action: Walk through the purple door.
   show: 221 160
-when room 3 => room 0,2,4
-  nudge: A side room. Look around, then go back the way you came.
-  place: The way back is where you came in.
-  action: Leave the way you came.
+when room 3 => room 2
+  nudge: Mind the drops from the flaming wheels. That angel is worth catching.
+  place: The way back is down: the gap below the middle platform, or the purple swirl at the bottom right.
+  action: Step off the low platform at the left and drop through the gap below.
+  show: -240 189
 when room 2 => room 4
   nudge: Up and right again.
   place: The way on is at the top right. Mind: the drop behind it costs a point of health.
@@ -241,6 +242,7 @@ when room 5 => end
   place: Nothing hidden here.
   action: Get through the room to finish the location.
 secret: The big door in the first room leads to a side room with bullets and an extra life.
+secret: In the room after the cannons, touch the horseshoe in the barrel at the top middle, then hurry back to the top left platform where you came in: it takes you to a hidden room with an angel worth an extra life.
 
 [ARCMAR] Mardi Gras
 when room 0 => room 1

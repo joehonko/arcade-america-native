@@ -5,7 +5,17 @@ using Xunit;
 
 namespace ArcadeAmerica.Tests;
 
+[CollectionDefinition(nameof(CaptionsTests), DisableParallelization = true)]
+public sealed class CaptionsTestsRunAlone;
+
 /// <summary>Captions (M6): who speaks, and the words from a captions file made by a speech-to-text program, here a stand-in for Whisper.</summary>
+/// <remarks>
+/// Run alone, after the others. The caption maker's thread is below normal priority, as in the game; with the whole-game tests filling every
+/// core it got only scraps of time, and the stand-in test ran out of its fixed 60 seconds twice in full runs while the game was also running
+/// (M7, 2026-12-20). With 32 busy loops on 16 cores: 4 to 5 s below normal against 1 s at normal priority, 0.7 s on a quiet computer.
+/// So the test makes at normal priority, waits for the maker's own end without spinning, and runs alone.
+/// </remarks>
+[Collection(nameof(CaptionsTests))]
 public sealed class CaptionsTests : IDisposable
 {
     readonly string _folder = Directory.CreateTempSubdirectory("aa-captions").FullName;
@@ -68,13 +78,20 @@ public sealed class CaptionsTests : IDisposable
         GameFiles.Open("ARCALC.BIN");
         string path = Path.Combine(_folder, "captions.txt");
         var standIn = new StandIn();
-        var maker = new CaptionMaker(GameFiles.Open, ["ARCALC.BIN"], path, () => standIn);
+        var maker = new CaptionMaker(GameFiles.Open, ["ARCALC.BIN"], path, () => standIn) { Priority = ThreadPriority.Normal };
         var ended = new List<string>();
-        maker.Ended = ended.Add;
+        using var end = new SemaphoreSlim(0);
+        maker.Ended = text => { lock (ended) ended.Add(text); end.Release(); };
+        void WaitForTheEnd()
+        {
+            // the maker says when it ends; the limit only keeps a broken maker from holding the run forever
+            Assert.True(end.Wait(TimeSpan.FromMinutes(10)), $"The maker did not end: {maker.Done} of {maker.All} clips, {standIn.Calls} calls.");
+            SpinWait.SpinUntil(() => !maker.IsMaking, 10_000); // its thread ends right after saying so
+        }
         int speech = CaptionMaker.ClipsOf(GameFiles.Open, ["ARCALC.BIN"]).Count();
         Assert.InRange(speech, 1, 200);
         Assert.True(maker.Start());
-        SpinWait.SpinUntil(() => !maker.IsMaking, 60_000);
+        WaitForTheEnd();
         Assert.Equal(speech, standIn.Calls);
         Assert.Equal((speech, speech), (maker.Done, maker.All));
         Assert.Equal($"Captions are made: {speech} clips.", ended.Single());
@@ -85,7 +102,7 @@ public sealed class CaptionsTests : IDisposable
         // the player corrects one line; making again changes nothing and asks for nothing
         File.WriteAllText(path, File.ReadAllText(path).Replace(lines.Of("ARCALC", 2526)!, "corrected"));
         Assert.True(maker.Start());
-        SpinWait.SpinUntil(() => !maker.IsMaking, 60_000);
+        WaitForTheEnd();
         Assert.Equal(speech, standIn.Calls);
         Assert.Equal("corrected", ClipLines.Read(path).Of("ARCALC", 2526));
     }

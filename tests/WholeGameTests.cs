@@ -165,6 +165,23 @@ public class WholeGameTests
         Assert.Equal([1, 2, 1], rooms.SkipWhile(r => r != 1).Take(3));
     }
 
+    /// <summary>
+    /// The Alamo's hidden room 3 (ARCALA 2956, 2957, 2967, 3116, 3118, 3194), played: in room 2 the horseshoe sticking out of the barrel
+    /// at the top middle, touched, opens a window of 5 seconds in which the top-left platform, where room 2 begins, takes the player into
+    /// room 3. Its purple door leads back to room 2, where the horseshoe then does nothing until room 2 is entered another way.
+    /// </summary>
+    [SkippableFact]
+    public void TheAlamosHiddenRoomIsPlayedAndLeadsBack()
+    {
+        var m = New();
+        var rooms = new List<int>();
+        m.AfterMillisecond = () => { if (m.File.Name == "ARCALA.BIN") { int r = m.Data.GetGlobal(5028); if (rooms.Count == 0 || rooms[^1] != r) rooms.Add(r); } };
+        KeysFile.Replay(m, Keys("alamo-bonus"));
+        m.RunFor(6000);
+        Assert.DoesNotContain(Keys("alamo-bonus"), k => k.StartsWith("set"));
+        Assert.Equal([2, 3, 2], rooms.SkipWhile(r => r != 2).Take(3));
+    }
+
     /// <summary>HD pictures and smooth movement through the whole run (M4b): the scripts must not notice them, so the game ends in exactly the same state.</summary>
     [SkippableFact]
     public void TheWholeRunIsTheSameGameWithHdPicturesAndSmoothMovement()

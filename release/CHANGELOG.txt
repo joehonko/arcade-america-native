@@ -1,6 +1,11 @@
 Arcade America engine: changes
 ==============================
 
+0.7.1 (2026-12-20)
+- Tips: the Alamo's hidden room is now covered. Its tips say how to get
+  in (the horseshoe in the barrel, then the top left platform), what to
+  mind there and the two ways back.
+
 0.7.0 (2026-12-20): the first release
 - Plays the whole game from your own Arcade America files: every location,
   the hidden bonuses, the map, passwords, saves and the three endings,

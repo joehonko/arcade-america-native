@@ -270,6 +270,8 @@ public sealed class CaptionMaker(Func<string, GameFile> open, IReadOnlyList<stri
     public int Done { get; private set; }
     public int All { get; private set; }
     public bool IsMaking => _thread is { IsAlive: true };
+    /// <summary>Below normal in the game, so that making captions does not take time from the play.</summary>
+    public ThreadPriority Priority { get; init; } = ThreadPriority.BelowNormal;
     public string? Problem { get; private set; }
     /// <summary>Called on the maker's thread when it ends, with what to tell the player.</summary>
     public Action<string>? Ended { get; set; }
@@ -292,7 +294,7 @@ public sealed class CaptionMaker(Func<string, GameFile> open, IReadOnlyList<stri
         var t = transcriber();
         if (t == null) { Problem = "Whisper was not found."; return false; }
         (_stop, Problem, Done, All) = (false, null, 0, 0);
-        _thread = new Thread(() => Make(t)) { IsBackground = true, Name = "captions", Priority = ThreadPriority.BelowNormal };
+        _thread = new Thread(() => Make(t)) { IsBackground = true, Name = "captions", Priority = Priority };
         _thread.Start();
         return true;
     }
