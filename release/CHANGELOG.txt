@@ -1,6 +1,10 @@
 Arcade America engine: changes
 ==============================
 
+0.7.2 (2026-12-22)
+- Tips: the angel in the Alamo's hidden room now "may be worth" an extra
+  life, since that is not yet confirmed.
+
 0.7.1 (2026-12-20)
 - Tips: the Alamo's hidden room is now covered. Its tips say how to get
   in (the horseshoe in the barrel, then the top left platform), what to

@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- M7: the release's version, in the zip's name, the program's details and settings.log; see release/CHANGELOG.txt -->
-    <Version>0.7.1</Version>
+    <Version>0.7.2</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>
