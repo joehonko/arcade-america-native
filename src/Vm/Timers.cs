@@ -8,6 +8,7 @@ public sealed class TimerList(Func<uint> now)
     sealed record Timer(ushort Id, ushort Script, uint Interval, bool Repeats) { public uint Due; }
 
     readonly List<Timer> _timers = [];
+    int _at;
     uint _pausedAt;
     bool _paused;
 
@@ -18,13 +19,12 @@ public sealed class TimerList(Func<uint> now)
     public void Run(Action<ushort> run)
     {
         if (_paused) return;
-        for (int i = 0; i < _timers.Count; i++)
+        for (_at = 0; _at < _timers.Count; _at++)
         {
-            var t = _timers[i];
+            var t = _timers[_at];
             if (now() < t.Due) continue;
             if (t.Repeats) t.Due = now() + t.Interval;
-            // The original moves on to the next number even so: the timer that takes this one's place waits for the next round.
-            else _timers.RemoveAt(i);
+            else RemoveAt(_at);
             run(t.Script);
         }
     }
@@ -42,7 +42,14 @@ public sealed class TimerList(Func<uint> now)
     public void Stop(ushort id)
     {
         int at = _timers.FindIndex(t => t.Id == id);
-        if (at >= 0) _timers.RemoveAt(at);
+        if (at >= 0) RemoveAt(at);
+    }
+
+    /// <summary>The round goes on with the timer that takes this one's place, also when a script stops an earlier one (E4C0).</summary>
+    void RemoveAt(int at)
+    {
+        _timers.RemoveAt(at);
+        if (_at >= at) _at--;
     }
 
     public void Clear() { _timers.Clear(); _paused = false; }
@@ -100,6 +107,13 @@ public sealed class PostedCalls
 public sealed class MsRandom(uint seed)
 {
     uint _state = seed;
-    public int Next() => (int)((_state = _state * 214013 + 2531011) >> 16 & 0x7FFF);
+    /// <summary>For comparisons with the original, whose random numbers start from the time of day.</summary>
+    public uint State { get => _state; set => _state = value; }
+    public int Next()
+    {
+        Drawn?.Invoke();
+        return (int)((_state = _state * 214013 + 2531011) >> 16 & 0x7FFF);
+    }
+    public Action? Drawn { get; set; }
     internal void Sync(StateArchive a) => a.Sync(ref _state);
 }

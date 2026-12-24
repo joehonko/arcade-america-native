@@ -112,7 +112,7 @@ public sealed class GameFile
     public bool KeepsPictures { get; init; }
     readonly ConcurrentDictionary<int, Bitmap8> _pictures = new();
     public Bitmap8 ReadBitmap(int id) => KeepsPictures ? _pictures.GetOrAdd(id, Read) : Read(id);
-    Bitmap8 Read(int id) => Bitmap8.Read(Bytes(Find(id, ResourceType.Bitmap)));
+    Bitmap8 Read(int id) { var r = Find(id, ResourceType.Bitmap); return Bitmap8.Read(_data.AsMemory(r.Offset, r.Size)); }
     public MusicTrack ReadMusic(int id) => MusicTrack.Read(Bytes(Find(id, ResourceType.Music)));
     public GamePalette ReadPalette(int id) => GamePalette.Read(Bytes(Find(id, ResourceType.Palette)));
     public SoundClip ReadSound(int id) => SoundClip.Read(Bytes(Find(id, ResourceType.Sound)));

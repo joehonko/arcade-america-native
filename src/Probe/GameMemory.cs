@@ -10,7 +10,10 @@ sealed class GameMemory(nint process)
     static readonly (int at, string text)[] Anchors = [(0x10, "VIEW_CLASS"), (0x6C, "RtLibFree"), (0x1CC, "7THLEVEL.INI")];
     const int ScreenWidth = 5003, ScreenHeight = 5004;
 
-    public nint Base { get; private set; }
+    nint _base;
+    public nint Base { get => Now is { } now && now() is var at and not 0 ? at : _base; private set => _base = value; }
+    /// <summary>Where the segment is now, once that is known without searching (<see cref="Segments"/>).</summary>
+    public Func<nint>? Now { get; set; }
     public bool Found => Base != 0;
 
     public bool Find()
@@ -78,7 +81,9 @@ sealed class GameMemory(nint process)
         return [];
     }
 
-    unsafe byte[]? Read(nint at, int size)
+    byte[]? Read(nint at, int size) => ReadFrom(process, at, size);
+
+    public static unsafe byte[]? ReadFrom(nint process, nint at, int size)
     {
         var b = new byte[size];
         fixed (byte* p = b) return Native.ReadProcessMemory(process, at, p, size, out nint got) && got == size ? b : null;

@@ -11,8 +11,11 @@ public sealed class SettingsFile : ISettings
 {
     readonly Dictionary<string, SortedDictionary<string, string>> _sections = new(StringComparer.OrdinalIgnoreCase);
     readonly object _lock = new();
+    readonly bool _unread; // the file is there and could not be read: it is left as it is
 
     public string FullPath { get; }
+    /// <summary>What went wrong with reading the file, or null.</summary>
+    public string? Problem { get; }
     public Action<string> Log { get; init; } = Console.Error.WriteLine;
 
     public static string StandardPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ArcadeAmericaEngine", "settings.ini");
@@ -22,10 +25,18 @@ public sealed class SettingsFile : ISettings
         FullPath = Path.GetFullPath(path);
         if (!File.Exists(FullPath)) return;
         string section = "";
-        foreach (string line in File.ReadLines(FullPath, Encoding.Latin1))
+        try
         {
-            if (line is ['[', .., ']']) section = line[1..^1];
-            else if (line.IndexOf('=') is > 0 and var at) Section(section)[line[..at]] = line[(at + 1)..];
+            foreach (string line in File.ReadLines(FullPath, Encoding.Latin1))
+            {
+                if (line is ['[', .., ']']) section = line[1..^1];
+                else if (line.IndexOf('=') is > 0 and var at) Section(section)[line[..at]] = line[(at + 1)..];
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _unread = true;
+            Problem = $"the settings could not be read, and changes to them are not kept: {e.Message}";
         }
     }
 
@@ -45,6 +56,7 @@ public sealed class SettingsFile : ISettings
             var s = Section(section);
             if (s.GetValueOrDefault(key) == value) return;
             s[key] = value;
+            if (_unread) return;
             var text = new StringBuilder();
             foreach (var (name, values) in _sections)
             {

@@ -26,6 +26,7 @@ public sealed class Display(EngineOptions options, PictureOptions pictures, HdAr
         {
             _composer ??= new FineComposer();
             _large ??= new uint[FineComposer.Width * FineComposer.Height];
+            if (art != null) art.SoftEdges = options.SoftHdEdges;
             _composer.Version = art?.Version ?? 0;
             _composer.Compose(picture, ShowsHdArt ? art!.Pictures : null, _large);
             _filters.OnPicture(_large, _large.Length, recolour: true, elapsed);

@@ -20,6 +20,7 @@ const int PerMonitor = -4;
 SetProcessDpiAwarenessContext(PerMonitor); // the window's pixels are the screen's: Windows does not enlarge the picture once more
 
 var settings = new SettingsFile(Option("--settings") ?? SettingsFile.StandardPath);
+if (settings.Problem != null) Show(char.ToUpper(settings.Problem[0]) + settings.Problem[1..]);
 // M7: the folder named, the one chosen before, one near the program, or Windows' folder dialog; each checked against the known version
 var folder = GameChoice.Choose(Option("--game"), args.Contains("--choose-game"), settings, new FolderPicker(), settingsPath: settings.FullPath);
 if (folder == null) return 1;
@@ -47,13 +48,12 @@ using var clips = new WaveMixer { Log = Log };
 var sounds = new Sounds(clips, music);
 TraceRecorder? trace = null;
 PlayerShell? shell = null;
-Machine? playing = null;
+GameSession? game = null;
 // captions (M6): the sound goes through a watch that notes which speech plays
-var speech = new SpeechWatch(sounds, () => playing?.File.Name ?? "", () => Environment.TickCount64);
+var speech = new SpeechWatch(sounds, () => game?.FileName ?? "", () => Environment.TickCount64);
 Machine NewMachine()
 {
     var m = new Machine(new MachineSettings(folder.Open, speech, text, settings) { Seed = (uint)Environment.TickCount }) { Log = Log };
-    playing = m;
     m.Scripts.Unknown = UnknownOperations.Log;
     if (trace == null && Option("--trace") is { } traceFile) trace = new TraceRecorder(m, traceFile); // up to the first loading of a saved game
     return m;
@@ -66,7 +66,7 @@ if (args.Contains("--fullscreen")) options.FullScreen = true;
 sounds.Follow(options);
 var bindings = new Bindings(options);
 var input = new GameInput(bindings);
-var game = new GameSession(NewMachine, folder.Open, Option("--start") ?? Machine.FirstFile, input, sounds.Hold);
+game = new GameSession(NewMachine, folder.Open, Option("--start") ?? Machine.FirstFile, input, sounds.Hold);
 shell = new PlayerShell(game, input, options, bindings, new SaveFolder(Path.Combine(Path.GetDirectoryName(settings.FullPath)!, "saves")),
     () => OriginalSaves.Import([.. folder.FindOriginalSettings(Option("--original-settings")).Select(f => new SettingsFile(f))], settings), art);
 shell.UseTips(Tips.Load(AppContext.BaseDirectory, out var tipsProblem), tipsProblem);
@@ -89,6 +89,7 @@ using (var window = new GameWindow(game, shell, Cursors(), new Display(options, 
     if (Option("--input") is { } commands) window.Rehearsal = new Rehearsal(commands) { Shell = shell, Shot = window.TakeShot, Resize = window.SetWindowSize, Quit = window.Exit, Measure = window.Measure, SetOption = options.Set, Playing = () => game.Moment?.IsPlaying == true };
     window.Run();
 }
+captionMaker.Stop();
 game.Stop();
 trace?.Dispose();
 if (game.Error is not { } error) return 0;

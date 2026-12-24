@@ -34,7 +34,7 @@ public class SmoothMovementTests
         _layer.Add(s);
         _layer.SetPosition(s, x, y, relative: false);
         _layer.ShowFrame(s, 0);
-        if (speed > 0) _layer.Do(s, Speed, [(short)speed]);
+        if (speed > 0) _layer.Do(s, Speed, [(short)speed, 0]);
         Pass(1);
         return s;
     }

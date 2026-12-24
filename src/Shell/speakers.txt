@@ -1,6 +1,6 @@
 # Who speaks in each speech clip of the game, in our own words (milestone M6, captions). Only names: never the words themselves.
 # One line per clip: file, clip number, a colon, the name. "FILE *: name" is for every clip of a file without a line of its own.
-# Clips without a name show "Someone speaks". The words come from the player's own captions.txt next to the settings.
+# Clips without a name show their words alone, or "Someone speaks" when there are no words. The words come from the player's own captions.txt next to the settings.
 # Long clips that are not speech (scenes of talk and music) show only when captions.txt has words for them; so does speech whose line only
 # describes a sound, such as [door opens], unless it is named here.
 # 5462: the laughter in the opening scene (ROADMAP M3, Verified by recording); 2526: the ghosts' talk at the start of the level (M3).
@@ -9,3 +9,472 @@ ARCALC 5462: The ghosts, laughing
 ARCALC 2526: The ghosts
 # 884: the player's character on the phone at the start, saying how little time is left to reach the festival (Hypothesis: from the words Whisper made and the scene shown while it plays, M6).
 ARCALC 884: The hero
+
+# Calls on the hero's telephone: in each location one script starts them all, by the number of the caller (M8, Verified in the scripts;
+# that it is a telephone: Hypothesis, from the words). Mostly two people talk.
+ARCALA 2205: On the phone
+ARCALA 2206: On the phone
+ARCALA 2207: On the phone
+ARCALA 2208: On the phone
+ARCALA 2209: On the phone
+ARCALA 2210: On the phone
+ARCALA 2211: On the phone
+ARCALA 2212: On the phone
+ARCALA 2213: On the phone
+ARCALC 2188: On the phone
+ARCALC 2189: On the phone
+ARCALC 2190: On the phone
+ARCALC 2191: On the phone
+ARCALC 2192: On the phone
+ARCALC 2193: On the phone
+ARCALC 2194: On the phone
+ARCALC 2195: On the phone
+ARCCAN 2053: On the phone
+ARCCAN 2054: On the phone
+ARCCAN 2055: On the phone
+ARCCAN 2056: On the phone
+ARCCAN 2058: On the phone
+ARCCAN 2059: On the phone
+ARCCAN 2060: On the phone
+ARCCAN 2061: On the phone
+ARCMAR 2038: On the phone
+ARCMAR 2039: On the phone
+ARCMAR 2040: On the phone
+ARCMAR 2041: On the phone
+ARCMAR 2042: On the phone
+ARCMAR 2043: On the phone
+ARCMAR 2044: On the phone
+ARCMAR 2045: On the phone
+ARCNEW 2011: On the phone
+ARCNEW 2012: On the phone
+ARCNEW 2013: On the phone
+ARCNEW 2014: On the phone
+ARCNEW 2015: On the phone
+ARCNEW 2016: On the phone
+ARCNEW 2017: On the phone
+ARCNEW 2018: On the phone
+ARCNEW 2019: On the phone
+ARCRUS 1881: On the phone
+ARCRUS 1882: On the phone
+ARCRUS 1883: On the phone
+ARCRUS 1884: On the phone
+ARCRUS 1885: On the phone
+ARCRUS 1886: On the phone
+ARCRUS 1887: On the phone
+ARCRUS 1888: On the phone
+ARCRUS 1889: On the phone
+ARCRUS 1890: On the phone
+ARCVEG 2186: On the phone
+ARCVEG 2187: On the phone
+ARCVEG 2188: On the phone
+ARCVEG 2189: On the phone
+ARCVEG 2190: On the phone
+ARCVEG 2191: On the phone
+ARCVEG 2192: On the phone
+ARCVEG 2193: On the phone
+ARCWAS 1867: On the phone
+ARCWAS 1868: On the phone
+ARCWAS 1869: On the phone
+ARCWAS 1870: On the phone
+ARCWAS 1871: On the phone
+ARCWAS 1872: On the phone
+ARCWAS 1873: On the phone
+ARCWAS 1874: On the phone
+
+# The hero, when the time runs short: one script starts these at random in every location (M8, Verified in the scripts; that it is the
+# hero: Hypothesis, from the words).
+ARCALA 1292: The hero
+ARCALA 1293: The hero
+ARCALA 1294: The hero
+ARCALA 2062: The hero
+ARCALC 1608: The hero
+ARCALC 1609: The hero
+ARCALC 1610: The hero
+ARCCAN 1292: The hero
+ARCCAN 1293: The hero
+ARCCAN 1294: The hero
+ARCCAN 2046: The hero
+ARCMAR 1334: The hero
+ARCMAR 1335: The hero
+ARCMAR 1336: The hero
+ARCMAR 2660: The hero
+ARCMIA 1665: The hero
+ARCMIA 1666: The hero
+ARCMIA 1667: The hero
+ARCMIA1 735: The hero
+ARCMIA1 1444: The hero
+ARCMIA1 1445: The hero
+ARCMIA1 1446: The hero
+ARCNEW 1436: The hero
+ARCNEW 1437: The hero
+ARCNEW 1438: The hero
+ARCNEW 2914: The hero
+ARCNEW1 1462: The hero
+ARCNEW1 1463: The hero
+ARCNEW1 1464: The hero
+ARCOKL 1118: The hero
+ARCOKL 1119: The hero
+ARCOKL 1120: The hero
+ARCOKL1 1436: The hero
+ARCOKL1 1437: The hero
+ARCOKL1 1438: The hero
+ARCOKL1 2391: The hero
+ARCRUS 1292: The hero
+ARCRUS 1293: The hero
+ARCRUS 1294: The hero
+ARCRUS 2443: The hero
+ARCVEG 776: The hero
+ARCVEG 1495: The hero
+ARCVEG 1496: The hero
+ARCVEG 1497: The hero
+ARCWAS 1292: The hero
+ARCWAS 1293: The hero
+ARCWAS 1294: The hero
+ARCWAS 2311: The hero
+
+# The hero's short remarks, taken in turn by one script in every location (M8, Verified in the scripts; the hero: Hypothesis, from the words).
+ARCADE 373: The hero
+ARCADE 374: The hero
+ARCALA 373: The hero
+ARCALA 374: The hero
+ARCALA 1263: The hero
+ARCALA 1264: The hero
+ARCALA 1265: The hero
+ARCALA 1266: The hero
+ARCALA 1267: The hero
+ARCALA 1268: The hero
+ARCALA 1269: The hero
+ARCALA 1270: The hero
+ARCALA 1271: The hero
+ARCALA 1272: The hero
+ARCALA 1273: The hero
+ARCALA 1274: The hero
+ARCALA 1275: The hero
+ARCALA 1276: The hero
+ARCALA 1277: The hero
+ARCALA 1278: The hero
+ARCALA 1279: The hero
+ARCALA 1280: The hero
+ARCALA 1281: The hero
+ARCALA 1282: The hero
+ARCALA 1283: The hero
+ARCALA 1284: The hero
+ARCALA 1285: The hero
+ARCALA 1286: The hero
+ARCALC 373: The hero
+ARCALC 374: The hero
+ARCALC 1579: The hero
+ARCALC 1580: The hero
+ARCALC 1581: The hero
+ARCALC 1582: The hero
+ARCALC 1583: The hero
+ARCALC 1584: The hero
+ARCALC 1585: The hero
+ARCALC 1586: The hero
+ARCALC 1587: The hero
+ARCALC 1588: The hero
+ARCALC 1589: The hero
+ARCALC 1590: The hero
+ARCALC 1591: The hero
+ARCALC 1592: The hero
+ARCALC 1593: The hero
+ARCALC 1594: The hero
+ARCALC 1595: The hero
+ARCALC 1596: The hero
+ARCALC 1597: The hero
+ARCALC 1598: The hero
+ARCALC 1599: The hero
+ARCALC 1600: The hero
+ARCALC 1601: The hero
+ARCALC 1602: The hero
+ARCCAN 373: The hero
+ARCCAN 374: The hero
+ARCCAN 1263: The hero
+ARCCAN 1264: The hero
+ARCCAN 1265: The hero
+ARCCAN 1266: The hero
+ARCCAN 1267: The hero
+ARCCAN 1268: The hero
+ARCCAN 1269: The hero
+ARCCAN 1270: The hero
+ARCCAN 1271: The hero
+ARCCAN 1272: The hero
+ARCCAN 1273: The hero
+ARCCAN 1274: The hero
+ARCCAN 1275: The hero
+ARCCAN 1276: The hero
+ARCCAN 1277: The hero
+ARCCAN 1278: The hero
+ARCCAN 1279: The hero
+ARCCAN 1280: The hero
+ARCCAN 1281: The hero
+ARCCAN 1282: The hero
+ARCCAN 1283: The hero
+ARCCAN 1284: The hero
+ARCCAN 1285: The hero
+ARCCAN 1286: The hero
+ARCMAP 373: The hero
+ARCMAP 374: The hero
+ARCMAR 373: The hero
+ARCMAR 374: The hero
+ARCMAR 1305: The hero
+ARCMAR 1306: The hero
+ARCMAR 1307: The hero
+ARCMAR 1308: The hero
+ARCMAR 1309: The hero
+ARCMAR 1310: The hero
+ARCMAR 1311: The hero
+ARCMAR 1312: The hero
+ARCMAR 1313: The hero
+ARCMAR 1314: The hero
+ARCMAR 1315: The hero
+ARCMAR 1316: The hero
+ARCMAR 1317: The hero
+ARCMAR 1318: The hero
+ARCMAR 1319: The hero
+ARCMAR 1320: The hero
+ARCMAR 1321: The hero
+ARCMAR 1322: The hero
+ARCMAR 1323: The hero
+ARCMAR 1324: The hero
+ARCMAR 1325: The hero
+ARCMAR 1326: The hero
+ARCMAR 1327: The hero
+ARCMAR 1328: The hero
+ARCMIA 373: The hero
+ARCMIA 374: The hero
+ARCMIA 1636: The hero
+ARCMIA 1637: The hero
+ARCMIA 1638: The hero
+ARCMIA 1639: The hero
+ARCMIA 1640: The hero
+ARCMIA 1642: The hero
+ARCMIA 1643: The hero
+ARCMIA 1644: The hero
+ARCMIA 1645: The hero
+ARCMIA 1646: The hero
+ARCMIA 1647: The hero
+ARCMIA 1648: The hero
+ARCMIA 1649: The hero
+ARCMIA 1650: The hero
+ARCMIA 1651: The hero
+ARCMIA 1652: The hero
+ARCMIA 1653: The hero
+ARCMIA 1654: The hero
+ARCMIA 1655: The hero
+ARCMIA 1656: The hero
+ARCMIA 1657: The hero
+ARCMIA 1658: The hero
+ARCMIA 1659: The hero
+ARCMIA1 373: The hero
+ARCMIA1 374: The hero
+ARCMIA1 1415: The hero
+ARCMIA1 1416: The hero
+ARCMIA1 1417: The hero
+ARCMIA1 1418: The hero
+ARCMIA1 1419: The hero
+ARCMIA1 1420: The hero
+ARCMIA1 1421: The hero
+ARCMIA1 1422: The hero
+ARCMIA1 1423: The hero
+ARCMIA1 1424: The hero
+ARCMIA1 1425: The hero
+ARCMIA1 1426: The hero
+ARCMIA1 1427: The hero
+ARCMIA1 1428: The hero
+ARCMIA1 1429: The hero
+ARCMIA1 1430: The hero
+ARCMIA1 1431: The hero
+ARCMIA1 1432: The hero
+ARCMIA1 1433: The hero
+ARCMIA1 1434: The hero
+ARCMIA1 1435: The hero
+ARCMIA1 1436: The hero
+ARCMIA1 1437: The hero
+ARCMIA1 1438: The hero
+ARCNEW 373: The hero
+ARCNEW 374: The hero
+ARCNEW 1407: The hero
+ARCNEW 1408: The hero
+ARCNEW 1409: The hero
+ARCNEW 1410: The hero
+ARCNEW 1411: The hero
+ARCNEW 1412: The hero
+ARCNEW 1413: The hero
+ARCNEW 1414: The hero
+ARCNEW 1415: The hero
+ARCNEW 1416: The hero
+ARCNEW 1417: The hero
+ARCNEW 1418: The hero
+ARCNEW 1419: The hero
+ARCNEW 1420: The hero
+ARCNEW 1421: The hero
+ARCNEW 1422: The hero
+ARCNEW 1423: The hero
+ARCNEW 1424: The hero
+ARCNEW 1425: The hero
+ARCNEW 1426: The hero
+ARCNEW 1427: The hero
+ARCNEW 1428: The hero
+ARCNEW 1429: The hero
+ARCNEW 1430: The hero
+ARCNEW1 373: The hero
+ARCNEW1 374: The hero
+ARCNEW1 1433: The hero
+ARCNEW1 1434: The hero
+ARCNEW1 1435: The hero
+ARCNEW1 1436: The hero
+ARCNEW1 1437: The hero
+ARCNEW1 1438: The hero
+ARCNEW1 1439: The hero
+ARCNEW1 1440: The hero
+ARCNEW1 1441: The hero
+ARCNEW1 1442: The hero
+ARCNEW1 1443: The hero
+ARCNEW1 1444: The hero
+ARCNEW1 1445: The hero
+ARCNEW1 1446: The hero
+ARCNEW1 1447: The hero
+ARCNEW1 1448: The hero
+ARCNEW1 1449: The hero
+ARCNEW1 1450: The hero
+ARCNEW1 1451: The hero
+ARCNEW1 1452: The hero
+ARCNEW1 1453: The hero
+ARCNEW1 1454: The hero
+ARCNEW1 1455: The hero
+ARCNEW1 1456: The hero
+ARCOKL 373: The hero
+ARCOKL 374: The hero
+ARCOKL 1089: The hero
+ARCOKL 1090: The hero
+ARCOKL 1091: The hero
+ARCOKL 1092: The hero
+ARCOKL 1093: The hero
+ARCOKL 1094: The hero
+ARCOKL 1095: The hero
+ARCOKL 1096: The hero
+ARCOKL 1097: The hero
+ARCOKL 1098: The hero
+ARCOKL 1099: The hero
+ARCOKL 1100: The hero
+ARCOKL 1101: The hero
+ARCOKL 1102: The hero
+ARCOKL 1103: The hero
+ARCOKL 1104: The hero
+ARCOKL 1105: The hero
+ARCOKL 1106: The hero
+ARCOKL 1107: The hero
+ARCOKL 1108: The hero
+ARCOKL 1109: The hero
+ARCOKL 1110: The hero
+ARCOKL 1111: The hero
+ARCOKL 1112: The hero
+ARCOKL1 373: The hero
+ARCOKL1 374: The hero
+ARCOKL1 1407: The hero
+ARCOKL1 1408: The hero
+ARCOKL1 1409: The hero
+ARCOKL1 1410: The hero
+ARCOKL1 1411: The hero
+ARCOKL1 1412: The hero
+ARCOKL1 1413: The hero
+ARCOKL1 1414: The hero
+ARCOKL1 1415: The hero
+ARCOKL1 1416: The hero
+ARCOKL1 1417: The hero
+ARCOKL1 1418: The hero
+ARCOKL1 1419: The hero
+ARCOKL1 1420: The hero
+ARCOKL1 1421: The hero
+ARCOKL1 1422: The hero
+ARCOKL1 1423: The hero
+ARCOKL1 1424: The hero
+ARCOKL1 1425: The hero
+ARCOKL1 1426: The hero
+ARCOKL1 1427: The hero
+ARCOKL1 1428: The hero
+ARCOKL1 1429: The hero
+ARCOKL1 1430: The hero
+ARCRUS 373: The hero
+ARCRUS 374: The hero
+ARCRUS 1263: The hero
+ARCRUS 1264: The hero
+ARCRUS 1265: The hero
+ARCRUS 1266: The hero
+ARCRUS 1267: The hero
+ARCRUS 1268: The hero
+ARCRUS 1269: The hero
+ARCRUS 1270: The hero
+ARCRUS 1271: The hero
+ARCRUS 1272: The hero
+ARCRUS 1273: The hero
+ARCRUS 1274: The hero
+ARCRUS 1275: The hero
+ARCRUS 1276: The hero
+ARCRUS 1277: The hero
+ARCRUS 1278: The hero
+ARCRUS 1279: The hero
+ARCRUS 1280: The hero
+ARCRUS 1281: The hero
+ARCRUS 1282: The hero
+ARCRUS 1283: The hero
+ARCRUS 1284: The hero
+ARCRUS 1285: The hero
+ARCRUS 1286: The hero
+ARCSETUP 373: The hero
+ARCSETUP 374: The hero
+ARCVEG 373: The hero
+ARCVEG 374: The hero
+ARCVEG 1466: The hero
+ARCVEG 1467: The hero
+ARCVEG 1468: The hero
+ARCVEG 1469: The hero
+ARCVEG 1470: The hero
+ARCVEG 1471: The hero
+ARCVEG 1472: The hero
+ARCVEG 1473: The hero
+ARCVEG 1474: The hero
+ARCVEG 1475: The hero
+ARCVEG 1476: The hero
+ARCVEG 1477: The hero
+ARCVEG 1478: The hero
+ARCVEG 1479: The hero
+ARCVEG 1480: The hero
+ARCVEG 1481: The hero
+ARCVEG 1482: The hero
+ARCVEG 1483: The hero
+ARCVEG 1484: The hero
+ARCVEG 1485: The hero
+ARCVEG 1486: The hero
+ARCVEG 1487: The hero
+ARCVEG 1488: The hero
+ARCVEG 1489: The hero
+ARCWAS 373: The hero
+ARCWAS 374: The hero
+ARCWAS 1263: The hero
+ARCWAS 1264: The hero
+ARCWAS 1265: The hero
+ARCWAS 1266: The hero
+ARCWAS 1267: The hero
+ARCWAS 1268: The hero
+ARCWAS 1269: The hero
+ARCWAS 1270: The hero
+ARCWAS 1271: The hero
+ARCWAS 1272: The hero
+ARCWAS 1273: The hero
+ARCWAS 1274: The hero
+ARCWAS 1275: The hero
+ARCWAS 1276: The hero
+ARCWAS 1277: The hero
+ARCWAS 1278: The hero
+ARCWAS 1279: The hero
+ARCWAS 1280: The hero
+ARCWAS 1281: The hero
+ARCWAS 1282: The hero
+ARCWAS 1283: The hero
+ARCWAS 1284: The hero
+ARCWAS 1285: The hero
+ARCWAS 1286: The hero
+ARCWOO 373: The hero
+ARCWOO 374: The hero

@@ -5,4 +5,8 @@
     <AssemblyName>ArcadeAmerica.Engine</AssemblyName>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Vm/Vm.csproj" /></ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="aaprobe" />
+    <InternalsVisibleTo Include="ArcadeAmerica.Tests" />
+  </ItemGroup>
 </Project>

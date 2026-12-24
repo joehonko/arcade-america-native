@@ -204,18 +204,18 @@ public sealed class PictureOptions(EngineOptions options, ITextRenderer renderer
 
     /// <summary>
     /// What a text must not leave: the screen, and outside of play the smallest picture it stands on. In play figures pass behind the
-    /// panel's texts; they are no frame.
+    /// panel's texts; they are no frame, but the windows of the game that open over a location are (M8).
     /// </summary>
     static Box RoomOf(DrawItem[] items, int text, Box ink, bool playing)
     {
         const int Edge = 2, Side = 6;
         var screen = new Box(-ReferenceComposer.OriginX + Edge, -ReferenceComposer.OriginY + Edge, ReferenceComposer.Width - ReferenceComposer.OriginX - Edge, ReferenceComposer.Height - ReferenceComposer.OriginY - Edge);
-        if (playing) return screen;
         Box? best = null;
         for (int i = 0; i < text; i++)
         {
             if (items[i].Text != null) continue;
             var d = items[i];
+            if (playing && !IsWindow(d.Picture)) continue;
             var box = new Box(d.Left, d.Top, d.Left + d.Picture.Width, d.Top + d.Picture.Height);
             if (Inside(ink, box) && (best is not { } b || Area(box) < Area(b))) best = box;
         }
@@ -223,6 +223,10 @@ public sealed class PictureOptions(EngineOptions options, ITextRenderer renderer
         // A little away from the border, except where the text is nearer to it already
         return new Box(Math.Min(ink.Left, found.Left + Side), Math.Min(ink.Top, found.Top + Edge), Math.Max(ink.Right, found.Right - Side), Math.Max(ink.Bottom, found.Bottom - Edge));
     }
+
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap8, object> s_windows = [];
+    /// <summary>Large and without holes. Figures are neither.</summary>
+    static bool IsWindow(Bitmap8 p) => p.Width > 200 && p.Height > 200 && (bool)s_windows.GetValue(p, p => (object)(p.Pixels.Count(c => c == 0) < p.Pixels.Length / 20));
 
     static int Area(Box b) => (b.Right - b.Left) * (b.Bottom - b.Top);
     static bool Inside(Box a, Box b) => a.Left >= b.Left && a.Top >= b.Top && a.Right <= b.Right && a.Bottom <= b.Bottom;
@@ -232,7 +236,9 @@ public sealed class PictureOptions(EngineOptions options, ITextRenderer renderer
     {
         foreach (var (i, t) in tried)
         {
-            if (!Inside(t.Ink, room[i]) && Inside(before[i], room[i])) return false;
+            // A text that already stands over the edge, as a score at the side of the screen, goes no further
+            var (r, b) = (room[i], before[i]);
+            if (!Inside(t.Ink, new Box(Math.Min(r.Left, b.Left), Math.Min(r.Top, b.Top), Math.Max(r.Right, b.Right), Math.Max(r.Bottom, b.Bottom)))) return false;
             var wide = new Box(t.Ink.Left - 6, t.Ink.Top - 1, t.Ink.Right + 6, t.Ink.Bottom + 1); // a little air between texts
             foreach (var (j, other) in now)
             {

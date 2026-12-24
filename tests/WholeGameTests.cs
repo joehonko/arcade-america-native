@@ -12,13 +12,14 @@ public class WholeGameTests
     const int Location = 5104, Pieces = 5100, Hour = 5091, Ending = 199;
 
     /// <summary>The same seed and clock as the probe that recorded the keys; an unknown operation throws.</summary>
-    static Machine New()
+    static Machine New(IEnumerable<string>? run = null, string start = "ARCSETUP.BIN")
     {
         GameFiles.Open("ARCSETUP.BIN");
         var silent = new NoOutput();
+        foreach (var (section, name, value) in KeysFile.Settings(run ?? [])) silent.Write(section, name, value);
         Machine m = null!;
         m = new Machine(new MachineSettings(GameFiles.Open, silent, silent, silent) { Seed = 1, Clock = () => Explorer.Noon.AddMilliseconds(m.Now) });
-        m.Start("ARCSETUP.BIN");
+        m.Start(start);
         return m;
     }
 
@@ -43,6 +44,36 @@ public class WholeGameTests
         Assert.Equal(1, m.Data.GetGlobal(Ending)); // the good ending (ARCWOO 2773)
     }
 
+    /// <summary>The whole game on another difficulty: all ten pieces and the good ending (M8). Easy: Miami's three posts must all be down, New York's ape wants 10 hits.</summary>
+    [SkippableTheory, InlineData("easy", 0)]
+    public void TheWholeGameOnAnotherDifficulty(string run, int difficulty)
+    {
+        var keys = Keys(run).ToList();
+        var m = New(keys);
+        KeysFile.Replay(m, keys);
+        m.RunFor(5000);
+        Assert.Equal(difficulty, m.Data.GetGlobal(5031));
+        Assert.Equal(11, m.Data.GetGlobal(Location));
+        Assert.Equal(1023, m.Data.GetGlobal(Pieces));
+        Assert.Equal(1, m.Data.GetGlobal(Ending));
+    }
+
+    public static TheoryData<string> OnHard => [.. Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Runs"), "hard-*.keys").Select(f => Path.GetFileNameWithoutExtension(f))];
+
+    /// <summary>Each location on hard from its start to its end, with the 5 lives, 10 shots and 4 health that a password gives (M8).</summary>
+    [SkippableTheory, MemberData(nameof(OnHard))]
+    public void EveryLocationCanBeWonOnHard(string run)
+    {
+        var keys = Keys(run).ToList();
+        var m = New(keys, keys.First(k => k.StartsWith("file "))[5..]);
+        KeysFile.Replay(m, keys);
+        Assert.Equal(2, m.Data.GetGlobal(5031));
+        Assert.Equal(-1, m.Data.GetGlobal(Layout.Of(m.File.Name).NextRoom)); // won: there is no next room
+        Assert.Equal(1, m.Data.GetGlobal(5103)); // with its piece
+        Assert.InRange(m.Data.GetGlobal(5105), 1, 9);
+        m.RunFor(3000);
+    }
+
     /// <summary>The other two endings of ARCWOO 2773: g199 = 3 and script 2300 with 0 when pieces are missing, g199 = 2 and 2300 with 1 when the clock has passed 13:00.</summary>
     [SkippableTheory, InlineData("missing-pieces", false, 447, 3), InlineData("whole-game", true, 1023, 2)]
     public void TheOtherEndings(string run, bool late, int pieces, int ending)
@@ -64,7 +95,7 @@ public class WholeGameTests
 
     /// <summary>Each password the run is given at the end of a location, typed on the next location's postcard in a new game, opens that location with the pieces won so far (the original's rules, FORMAT.md).
     /// The scripts' own check (ARCSETUP 377) refuses pieces from 2 to the power of the location upward, but Oklahoma's piece is bit 7 and Miami's bit 8 (ARCOKL 2174 sets them by location).
-    /// So the passwords after Oklahoma, the Alamo, Mardi Gras and Miami are refused when they carry Oklahoma's piece. Hypothesis: the original refuses them too; not yet tried on the real program.</summary>
+    /// So the passwords after Oklahoma, the Alamo, Mardi Gras and Miami are refused when they carry Oklahoma's piece. The original refuses them too (Verified on its own postcard, M8).</summary>
     [SkippableFact]
     public void EveryPasswordOfTheRunLeadsOnFromItsLocation()
     {
@@ -113,6 +144,7 @@ public class WholeGameTests
         static byte[] State(Machine m) { var s = new MemoryStream(); m.SaveState(s); return s.ToArray(); }
 
         var whole = New();
+        KeysFile.Early(whole); // as the run's first line says
         var saves = new List<(uint Time, string File, byte[] State)>();
         for (uint t = 30_000; t < keys[^1].Time; t += 61_000) { PlayTo(whole, t); Assert.True(whole.CanSave); saves.Add((whole.Now, whole.File.Name, State(whole))); }
         Assert.Subset(saves.Select(s => s.File).ToHashSet(), new HashSet<string> { "ARCALC.BIN", "ARCVEG.BIN", "ARCCAN.BIN", "ARCRUS.BIN", "ARCOKL.BIN", "ARCALA.BIN", "ARCMAR.BIN", "ARCMIA.BIN", "ARCWAS.BIN", "ARCNEW.BIN", "ARCMAP.BIN" });
@@ -120,7 +152,7 @@ public class WholeGameTests
         {
             var silent = new NoOutput();
             Machine m = null!;
-            m = new Machine(new MachineSettings(GameFiles.Open, silent, silent, silent) { Seed = 99, Clock = () => Explorer.Noon.AddMilliseconds(m.Now) }); // another seed: the saved one must win
+            m = new Machine(new MachineSettings(GameFiles.Open, silent, silent, silent) { Seed = 99, Clock = () => Explorer.Noon.AddMilliseconds(m.Now) }) { FadesWithoutPalette = true }; // another seed: the saved one must win
             m.RestoreState(new MemoryStream(saves[i].State));
             PlayTo(m, saves[i + 1].Time);
             Assert.True(saves[i + 1].State.AsSpan().SequenceEqual(State(m)), $"a save at {saves[i].Time} in {saves[i].File} did not go on exactly");
@@ -145,6 +177,20 @@ public class WholeGameTests
         Assert.DoesNotContain(Keys("miami-bonus"), k => k.StartsWith("set"));
         Assert.Equal(1, m.Data.GetGlobal(5095)); // the bonus is used
         Assert.Equal(2, m.Data.GetGlobal(5028)); // back in screen 2
+    }
+
+    /// <summary>Oklahoma's hidden bonus ARCOKL1, played: through the hole in the ground into the cave and out again.</summary>
+    [SkippableFact]
+    public void OklahomasHiddenBonusIsPlayedAndLeadsBack()
+    {
+        var m = New();
+        var files = new List<string>();
+        string last = "";
+        m.AfterMillisecond = () => { if (m.File.Name != last) files.Add(last = m.File.Name); };
+        KeysFile.Replay(m, Keys("oklahoma-bonus"));
+        m.RunFor(3000);
+        Assert.DoesNotContain(Keys("oklahoma-bonus"), k => k.StartsWith("set"));
+        Assert.Equal(["ARCOKL.BIN", "ARCOKL1.BIN", "ARCOKL.BIN"], files.SkipWhile(f => f != "ARCOKL.BIN"));
     }
 
     /// <summary>

@@ -7,6 +7,17 @@ public sealed record Bitmap8(int Width, int Height, int HotspotX, int HotspotY, 
 {
     const int HeaderSize = 20, RleFlag = 0x80, LzwFlag = 0;
 
+    /// <summary>The rows as the file packs them, for a picture that is packed row by row: the original compares such pictures without unpacking them.</summary>
+    public ReadOnlyMemory<byte> Packed { get; init; }
+    public bool IsPacked => !Packed.IsEmpty;
+
+    /// <summary>A picture from a file, which keeps its packed rows. The memory is not copied.</summary>
+    public static Bitmap8 Read(ReadOnlyMemory<byte> data)
+    {
+        var picture = Read(data.Span);
+        return (U16(data.Span, 8) & RleFlag) != 0 ? picture with { Packed = data[HeaderSize..] } : picture;
+    }
+
     /// <summary>The size alone, without unpacking the picture.</summary>
     public static (int Width, int Height) SizeOf(ReadOnlySpan<byte> data) => data.Length < HeaderSize ? (0, 0) : (U16(data, 2), U16(data, 6));
 

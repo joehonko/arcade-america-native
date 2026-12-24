@@ -101,6 +101,10 @@ sealed class Pilot(IPlayable game, Action<string> log)
         return (-1, x);
     }
 
+    /// <summary>"Steering in the air" of the engine's options, in percent (JumpHelp.AirControl): the jumps reach further by as much.</summary>
+    public int AirControl { get; init; } = 100;
+    int Steered(int step) => step * AirControl / 100;
+
     IEnumerable<Way> WaysFrom(Platform p)
     {
         var jump = new (int, int)[Jump.Length];
@@ -125,9 +129,9 @@ sealed class Pilot(IPlayable game, Action<string> log)
                 for (int held = Jump.Length; held >= 2; held -= 2)
                 {
                     (int from, int steps) = (x, held);
-                    for (int i = 0; i < Jump.Length; i++) jump[i] = (from + side * (StepWidth * Math.Min(i, steps) + StepWidthLetGo * Math.Max(0, i - steps)), p.Top + Jump[i]);
+                    for (int i = 0; i < Jump.Length; i++) jump[i] = (from + side * (Steered(StepWidth) * Math.Min(i, steps) + Steered(StepWidthLetGo) * Math.Max(0, i - steps)), p.Top + Jump[i]);
                     (id, at) = Falls(x, p.Top, jump);
-                    if (id >= 0 && id != p.Id && at > _platforms[id].Left + 8 && at < _platforms[id].Right - 8) yield return new(id, x, key, true, at, x + side * StepWidth * held);
+                    if (id >= 0 && id != p.Id && at > _platforms[id].Left + 8 && at < _platforms[id].Right - 8) yield return new(id, x, key, true, at, x + side * Steered(StepWidth) * held);
                 }
         }
     }
@@ -173,11 +177,21 @@ sealed class Pilot(IPlayable game, Action<string> log)
         return nearest;
     }
 
+    /// <summary>
+    /// With unlimited ammunition: go on now although somebody is near. In the original the shots run out sooner or later, which ends the waiting
+    /// for somebody whom they do not hit; without an end the player stood there and shot until it had lost its lives (M8, Alcatraz).
+    /// </summary>
+    long _goesOnUntil;
+    bool WouldShoot => game[Ammunition] > 0 && game.Time >= _goesOnUntil;
+
     /// <summary>Shoots while somebody is near. Standing only.</summary>
     void Defend()
     {
-        for (int shots = 0; shots < 6 && Stands && game[Ammunition] > 0 && Threat(ShootsWithin) is var d and not 0; shots++)
+        const int GoesOnFor = 4000;
+        int before = game[Ammunition];
+        for (int shots = 0; Stands && WouldShoot && Threat(ShootsWithin) is var d and not 0; shots++)
         {
+            if (shots == 6) { if (game[Ammunition] >= before) _goesOnUntil = game.Time + GoesOnFor; return; }
             if (d < 0 != (game[Faces] != 1)) { Tap(d < 0 ? LeftKey : RightKey, 40); Until(() => game[State] == Standing, 300); }
             Tap(ShootKey, 40);
             Until(() => game[State] == Standing, 600);
@@ -196,7 +210,7 @@ sealed class Pilot(IPlayable game, Action<string> log)
             int key = d < 0 ? LeftKey : RightKey, on = game[StandsOn];
             game.Key(key, true);
             // A step of the walk is 15 wide; the key is let go early enough for the last one
-            Until(() => !Stands || game[StandsOn] != on || Threat(StopsWithin) != 0 && game[Ammunition] > 0 || (d < 0 ? game[X] - x : x - game[X]) <= 7, 6000);
+            Until(() => !Stands || game[StandsOn] != on || Threat(StopsWithin) != 0 && WouldShoot || (d < 0 ? game[X] - x : x - game[X]) <= 7, 6000);
             game.Key(key, false);
             game.Wait(90);
         }

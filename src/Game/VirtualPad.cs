@@ -12,9 +12,14 @@ sealed class VirtualPad
     int _index = -1;
     nint _pad;
 
-    public void Plug()
+    /// <param name="name">As another make's gamepad is called in SDL, for the names of its buttons.</param>
+    public unsafe void Plug(string? name = null)
     {
-        _index = SDL_JoystickAttachVirtual(GameController, Axes, Buttons, 0);
+        fixed (byte* called = System.Text.Encoding.UTF8.GetBytes((name ?? "Virtual Controller") + '\0'))
+        {
+            var d = new Description { Version = 1, Type = GameController, Axes = Axes, Buttons = Buttons, Name = called };
+            _index = SDL_JoystickAttachVirtualEx(&d);
+        }
         if (_index < 0) throw new InvalidOperationException("SDL has no virtual gamepad: " + Marshal.PtrToStringUTF8(SDL_GetError()));
         _pad = SDL_JoystickOpen(_index);
         SDL_JoystickSetVirtualAxis(_pad, 4, short.MinValue); // triggers rest at the lowest value
@@ -25,8 +30,17 @@ sealed class VirtualPad
     public void Button(int button, bool down) => SDL_JoystickSetVirtualButton(_pad, button, (byte)(down ? 1 : 0));
     public void Axis(int axis, short value) => SDL_JoystickSetVirtualAxis(_pad, axis, value);
 
+    [StructLayout(LayoutKind.Sequential)]
+    unsafe struct Description // SDL_VirtualJoystickDesc
+    {
+        public ushort Version, Type, Axes, Buttons, Hats, Vendor, Product, Padding;
+        public uint ButtonMask, AxisMask;
+        public byte* Name;
+        public nint UserData, Update, SetPlayerIndex, Rumble, RumbleTriggers, SetLed, SendEffect;
+    }
+
     const string Sdl = "SDL2";
-    [DllImport(Sdl)] static extern int SDL_JoystickAttachVirtual(int type, int axes, int buttons, int hats);
+    [DllImport(Sdl)] static extern unsafe int SDL_JoystickAttachVirtualEx(Description* description);
     [DllImport(Sdl)] static extern int SDL_JoystickDetachVirtual(int index);
     [DllImport(Sdl)] static extern nint SDL_JoystickOpen(int index);
     [DllImport(Sdl)] static extern void SDL_JoystickClose(nint pad);

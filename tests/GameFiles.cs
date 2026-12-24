@@ -13,6 +13,10 @@ static class GameFiles
     public static readonly string? Folder = Locate();
     static readonly Dictionary<string, GameFile> Opened = [];
 
+    /// <summary>For the whole suite.</summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void AskForNormalSpeed() => Probe.ProcessSpeed.AskForNormal();
+
     static string? Locate()
     {
         if (Environment.GetEnvironmentVariable("ARCADE_AMERICA_DIR") is { Length: > 0 } named) return Directory.Exists(named) ? named : null;

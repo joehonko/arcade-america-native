@@ -53,7 +53,7 @@ public class RelaxedRulesTests
         Assert.Equal(used, before - m.Data.GetGlobal(Ammunition));
     }
 
-    /// <summary>The automatic player's run is hit three times in Alcatraz's first two rooms (health 4 to 2, then 3 after a burger).</summary>
+    /// <summary>The automatic player's run is hit three times in Alcatraz's second and third rooms (health 4 to 3, a burger, then 4 to 2; with half the hits the last one costs the first point).</summary>
     [SkippableTheory, InlineData(Supply.Normal, 2), InlineData(Supply.Generous, 3), InlineData(Supply.Unlimited, 4)]
     public void HitsCostHealthAsChosen(Supply health, int least)
     {
@@ -64,7 +64,7 @@ public class RelaxedRulesTests
         m.Start("ARCSETUP.BIN");
         int lowest = 4;
         m.AfterMillisecond = () => { if (m.File.Name == "ARCALC.BIN") lowest = Math.Min(lowest, m.Data.GetGlobal(Health)); };
-        KeysFile.Replay(m, File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Runs", "whole-game.keys")).TakeWhile(l => !(l[0] is >= '0' and <= '9') || uint.Parse(l.Split(' ')[0]) < 160_000));
+        KeysFile.Replay(m, File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Runs", "whole-game.keys")).TakeWhile(l => !(l[0] is >= '0' and <= '9') || uint.Parse(l.Split(' ')[0]) < 175_000));
         Assert.Equal("ARCALC.BIN", m.File.Name);
         Assert.Equal(least, lowest);
     }
@@ -158,9 +158,8 @@ public class RelaxedWholeGameTests
     /// </summary>
     public static TheoryData<string> AllRules => ["Countdown=Slower", "Countdown=Off", "Lives=Generous", "Lives=Unlimited", "Countdown=Off Lives=Unlimited"];
 
-    /// <summary>Not "Ammunition=Unlimited" alone: the automatic player is made for the original, where it punches once it has no shots left.
-    /// Shooting holds it up longer, and it loses its five lives in Alcatraz (seen 2026-12-17). It also gets stuck in room 3 with unlimited health beside it; with the villains off as well it finishes (the last entry).</summary>
-    public static TheoryData<string> PilotRules => ["", "Ammunition=Generous", "Health=Generous", "Health=Unlimited", "VillainsOff=1",
+    /// <summary>With shots that do not run out the automatic player once shot for ever at somebody it could not hit; now it goes on after six (M8).</summary>
+    public static TheoryData<string> PilotRules => ["", "Ammunition=Unlimited", "Ammunition=Unlimited Health=Unlimited", "Ammunition=Generous", "Health=Generous", "Health=Unlimited", "VillainsOff=1",
         "Countdown=Off Lives=Unlimited Ammunition=Unlimited Health=Unlimited VillainsOff=1"];
 
     /// <summary>The automatic player of M3 finishes Alcatraz by both of its ways with these rules.</summary>
@@ -177,7 +176,7 @@ public class RelaxedWholeGameTests
             int least = 99;
             m.AfterMillisecond = () => least = Math.Min(least, m.Data.GetGlobal(5106));
             var log = new System.Text.StringBuilder();
-            var pilot = new Pilot(new PlayableEngine(m, m.Now), s => log.AppendLine(s)) { Deadline = 600_000, ShootsWithin = mallet ? 300 : 220, StopsWithin = mallet ? 250 : 150 };
+            var pilot = new Pilot(new PlayableEngine(m, m.Now), s => log.AppendLine(s)) { Deadline = 600_000, ShootsWithin = mallet && !rules.Contains("Ammunition") ? 300 : rules.StartsWith("Ammunition=G") ? 250 : 220, StopsWithin = mallet && !rules.Contains("Ammunition") ? 250 : 150 };
             Assert.True(mallet ? pilot.PlayWithMallet() : pilot.PlayDirect(), $"{rules}, mallet {mallet}: {log}");
             if (rules.Contains("Health=Unlimited")) Assert.Equal(4, least);
         }

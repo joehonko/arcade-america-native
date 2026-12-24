@@ -92,7 +92,8 @@ public sealed class CaptionsTests : IDisposable
         Assert.InRange(speech, 1, 200);
         Assert.True(maker.Start());
         WaitForTheEnd();
-        Assert.Equal(speech, standIn.Calls);
+        int heard = standIn.Calls;
+        Assert.InRange(heard, speech * 9 / 10, speech); // a clip that is there twice is heard once
         Assert.Equal((speech, speech), (maker.Done, maker.All));
         Assert.Equal($"Captions are made: {speech} clips.", ended.Single());
         var lines = ClipLines.Read(path);
@@ -103,8 +104,30 @@ public sealed class CaptionsTests : IDisposable
         File.WriteAllText(path, File.ReadAllText(path).Replace(lines.Of("ARCALC", 2526)!, "corrected"));
         Assert.True(maker.Start());
         WaitForTheEnd();
-        Assert.Equal(speech, standIn.Calls);
+        Assert.Equal(heard, standIn.Calls);
         Assert.Equal("corrected", ClipLines.Read(path).Of("ARCALC", 2526));
+    }
+
+    /// <summary>Stopping used to wait for the clip Whisper was busy with, up to two minutes, and quitting left it running (M8).</summary>
+    [SkippableFact]
+    public void StoppingEndsWhisperInTheMiddleOfAClipAndWritesNoLineForIt()
+    {
+        GameFiles.Open("ARCALC.BIN");
+        string slow = Path.Combine(_folder, "whisper-cli.cmd"), path = Path.Combine(_folder, "captions.txt"), started = Path.Combine(_folder, "started");
+        File.WriteAllText(slow, $"@echo x > \"{started}\"\r\n@ping -n 60 127.0.0.1 > nul\r\n");
+        var maker = new CaptionMaker(GameFiles.Open, ["ARCALC.BIN"], path, () => new WhisperCpp(slow, "model")) { Priority = ThreadPriority.Normal };
+        string? ended = null;
+        maker.Ended = text => ended = text;
+        Assert.True(maker.Start());
+        Assert.True(SpinWait.SpinUntil(() => File.Exists(started), 60_000));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        maker.Stop();
+        Assert.False(maker.IsMaking);
+        Assert.InRange(watch.ElapsedMilliseconds, 0, 5000);
+        Assert.StartsWith("Making captions stopped", ended);
+        Assert.False(File.Exists(path)); // no empty line, so the clip is made next time
+        Assert.True(maker.Start()); // and it can go on
+        maker.Stop();
     }
 
     [Fact]
@@ -178,9 +201,9 @@ public sealed class CaptionsTests : IDisposable
         Assert.Null(new Captioning(watch, new ClipLines(), path).Now(m.Now)); // no words for the scene: nothing, not "Someone speaks"
         File.WriteAllText(path, "ARCALC 5463: scene words\nARCALC 5463@1.0: more scene words\n");
         var captions = new Captioning(watch, new ClipLines(), path);
-        Assert.Equal("Someone speaks: scene words", captions.Now(m.Now));
+        Assert.Equal("scene words", captions.Now(m.Now));
         m.RunFor(1500);
-        if (watch.Now == null) Assert.Equal("Someone speaks: more scene words", captions.Now(m.Now)); // unless speech plays over it
+        if (watch.Now == null) Assert.Equal("more scene words", captions.Now(m.Now)); // unless speech plays over it
 
         // speech whose line only describes a sound shows nothing, unless we name who it is
         var speech = new Spoken("ARCALC.BIN", 5462, long.MaxValue);
@@ -198,5 +221,48 @@ public sealed class CaptionsTests : IDisposable
     {
         var samples = Enumerable.Range(0, 22050).Select(i => (short)(i % 100)).ToArray();
         Assert.Equal(16000, WhisperCpp.Resample(samples, 22050, 16000).Length);
+    }
+
+    static byte[] Heard(params (string Text, double Sure)[] parts) => System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new
+    {
+        transcription = parts.Select(p => new { text = p.Text, tokens = new[] { new { text = "[_BEG_]", p = 0.01 }, new { text = p.Text, p = p.Sure } } }),
+    }));
+
+    /// <summary>Whisper gives a short noise words too: it is unsure of them, or they are what it writes for silence (M8, heard in the game's 198 short clips).</summary>
+    [Fact]
+    public void WordsOfAShortNoiseCountOnlyWhenTheyAreSure()
+    {
+        Assert.Equal("Look out!", WhisperCpp.Sure(Heard((" - Look out!", 0.9))));
+        Assert.Null(WhisperCpp.Sure(Heard((" Look out!", 0.3))));
+        Assert.Null(WhisperCpp.Sure(Heard((" you", 0.99))));
+        Assert.Null(WhisperCpp.Sure(Heard((" Thank you.", 0.99))));
+        Assert.Null(WhisperCpp.Sure(Heard((" *thud*", 0.99))));
+        Assert.Null(WhisperCpp.Sure([.. Heard((" Look out!", 0.9))[..^4]]));
+    }
+
+    sealed class CountingEar : ITranscriber
+    {
+        public int Heard, Doubted;
+        public string? Transcribe(short[] samples, int rate) => "words";
+        public IReadOnlyList<Said> Parts(short[] samples, int rate, bool doubt, CancellationToken stop) { Heard++; if (doubt) Doubted++; return [new Said(0, "words")]; }
+    }
+
+    [SkippableFact]
+    public void ACallThatIsInManyFilesIsHeardOnceAndNoisesAreDoubted()
+    {
+        string[] files = ["ARCWOO.BIN", "ARCADE.BIN", "ARCMAP.BIN"];
+        foreach (string file in files) GameFiles.Open(file);
+        var clips = CaptionMaker.ClipsOf(GameFiles.Open, files).ToList();
+        var ear = new CountingEar();
+        var maker = new CaptionMaker(GameFiles.Open, files, Path.Combine(_folder, "captions.txt"), () => ear) { Priority = ThreadPriority.Normal };
+        using var ended = new ManualResetEventSlim();
+        maker.Ended = _ => ended.Set();
+        Assert.True(maker.Start());
+        Assert.True(ended.Wait(60_000));
+        Assert.Equal(clips.Count, maker.Done);
+        Assert.InRange(ear.Heard, 1, clips.Count - 1);
+        Assert.InRange(ear.Doubted, 1, ear.Heard - 1);
+        var lines = ClipLines.Read(Path.Combine(_folder, "captions.txt"));
+        Assert.All(clips, c => Assert.True(lines.Has(c.File, c.Clip)));
     }
 }

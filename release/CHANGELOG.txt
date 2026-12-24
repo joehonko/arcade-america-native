@@ -1,6 +1,37 @@
 Arcade America engine: changes
 ==============================
 
+0.8.0 (2026-12-24)
+- Now checked side by side with the original, moment by moment: every
+  room, the map and the endings. Nineteen small differences are gone,
+  among them: what counts as touching an enemy, Oklahoma's tractors that
+  vanished for a moment, a ghost left standing in Alcatraz.
+- After a shot in the air to the left the figure no longer looks to the
+  right for a moment.
+- Passwords: the game showed them without their last letter, so they were
+  refused. Now all ten letters are there. (Older ones cannot be mended;
+  saved games are not affected.)
+- The keys + and - (volume; with Shift the music alone) are remembered, as
+  in the original.
+- Easy and hard were played through too, by the automatic player: all ten
+  pieces on easy to the good ending, and each location by itself on hard.
+- Saves made with 0.7 still load.
+- HD art: "HD edges: Soft" gives figures smooth outlines (F10 > Display).
+- Captions: short calls get their words, and the telephone calls have a
+  name. Stopping ends Whisper at once.
+- Gamepad: on a Nintendo controller the names of A, B, X and Y on the
+  screen were swapped. What the buttons do is unchanged.
+- Larger texts stay inside the small windows that open over a level.
+- Fixed: refusing a saved game from another copy of the game could end the
+  running game; reading captions while they were being made, too; a
+  settings file held by another program stopped the start; loading a
+  saved game gave one loss for nothing with "every second one counts";
+  and in the White House a missile started at the wrong moment ended the
+  game (the original closes there too).
+- Tips: the ape of New York wants ten hits on easy and twenty-five on
+  hard, not fifteen.
+- First start: the buttons of the messages say what they do.
+
 0.7.2 (2026-12-22)
 - Tips: the angel in the Alamo's hidden room now "may be worth" an extra
   life, since that is not yet confirmed.

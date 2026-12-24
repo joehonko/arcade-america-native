@@ -52,6 +52,23 @@ public sealed class SessionTests : IDisposable
     }
     void Key(int key) { _shell.KeyDown(key); Run(40); _shell.KeyUp(key); Run(40); }
 
+    /// <summary>A save made with other game files is refused. The sounds that follow are still those of the game that goes on (M8: the program ended there).</summary>
+    [SkippableFact]
+    public void ARefusedSaveLeavesTheRunningGameAsItIs()
+    {
+        GameFiles.Open("ARCALC.BIN");
+        Assert.Equal("", _session.FileName);
+        _session.Start();
+        Until(() => _session.Moment != null);
+        var foreign = new SavedGame(DateTime.Now, "", [("ARCALC.BIN", "another")], new SmallPicture(1, 1, [0, 0, 0]), [1, 2, 3]);
+        string? answer = null;
+        _session.Load(foreign, a => answer = a ?? "loaded");
+        Until(() => answer != null);
+        Assert.Contains("another version of the game files", answer);
+        Assert.False(Now.Scripts.HasFile); // the machine that was made for it
+        Assert.Equal("ARCALC.BIN", _session.FileName);
+    }
+
     [SkippableFact]
     public void ThePlayerSavesStopsAndGoesOn()
     {

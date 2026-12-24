@@ -10,7 +10,9 @@ namespace ArcadeAmerica.Tests;
 /// <summary>
 /// With the options for HD art and smooth movement off, the picture is the one from before they existed. The checksums below were made
 /// with commit bf9531a, the last one without them: this same file was compiled and run there. Every 100 ms of play one picture of
-/// 800 x 600 in true colours goes into them. The texts are blank here, because their shape belongs to Windows and not to the engine.
+/// 800 x 600 in true colours goes into them. New checksums since M8 (2026-12-22): played side by side with the original with one clock, sprites
+/// began, waited and met some milliseconds differently (tools/FORMAT.md, "Both side by side with one clock"), and the engine now does as the
+/// original. The opening, menu and map were then compared with the original's window: every pixel but the colour of texts is the same. The texts are blank here, because their shape belongs to Windows and not to the engine.
 /// </summary>
 public class SamePictureTests
 {
@@ -54,7 +56,7 @@ public class SamePictureTests
         var pilot = new Probe.Pilot(new Probe.PlayableEngine(m, m.Now), _ => { }) { Deadline = 600_000 };
         Assert.True(pilot.PlayDirect());
         m.RunFor(20_000);
-        Assert.Equal("1536 0A66E9449173260F", film.Checksum);
+        Assert.Equal("1583 80853A909AC66A5C", film.Checksum);
     }
 
     [SkippableFact]
@@ -62,7 +64,7 @@ public class SamePictureTests
     {
         using var film = new Film();
         Start("ARCADE.BIN", film).RunFor(150_000);
-        Assert.Equal("1500 93FBE3AFE21AF02D", film.Checksum);
+        Assert.Equal("1500 2A5641EF11ADA1D9", film.Checksum);
     }
 
     [SkippableFact]
@@ -77,6 +79,6 @@ public class SamePictureTests
         int[] arrows = [37, 38, 39, 40];
         for (int i = 0; m.File.Name != "ARCALC.BIN" && m.Now < 400_000; i++) Press(arrows[i * 7 % 4], (uint)(200 + i * 37 % 500));
         m.RunFor(15_000);
-        Assert.Equal(("ARCALC.BIN", "1448 DADD38A5FC538A29"), (m.File.Name, film.Checksum));
+        Assert.Equal(("ARCALC.BIN", "1469 6B25EC938DAED2A3"), (m.File.Name, film.Checksum));
     }
 }

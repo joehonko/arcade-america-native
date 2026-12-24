@@ -29,6 +29,8 @@ public sealed partial class Machine
 
     /// <summary>The game stands still after the Pause key.</summary>
     public bool Paused { get; private set; }
+    /// <summary>For comparisons with the original (M8), which only looks for messages until Windows tells it that it is the active program (DS:5A9F).</summary>
+    internal bool IsAsleep { get; set; }
     /// <summary>1 is Windows' arrow, 4 none, the others are pictures in ARCADE.EXE: 2 an arrow, 3 an hourglass, 5 to 8 unused by the scripts, 9 empty.</summary>
     public int Cursor => _cursor;
 
@@ -53,11 +55,30 @@ public sealed partial class Machine
         Scripts.RegisterBuiltIn(142, a => { _focusScript = a[0] == 0 ? (ushort)0 : Interpreter.Literal(a[0]); return null; });
     }
 
+    /// <summary>How many messages the player's came before the two that the game sends itself: the switch to another file, and the script to run once.</summary>
+    int _messagesBeforeSwitch, _messagesBeforeOnce;
+
     void HandleOneMessage()
     {
+        bool switches = _nextFile != null && _messagesBeforeSwitch-- <= 0, once = _runOnce != 0 && _messagesBeforeOnce-- <= 0;
+        if (switches && !HasEnded) { SwitchFile(_nextFile!); return; }
+        if (once) // F7F0
+        {
+            Scripts.Run(_runOnce);
+            Layer.Tick();
+            _runOnce = 0;
+            return;
+        }
         if (!_input.TryDequeue(out var e)) return;
         Jumps?.Heard(this, e);
         Handle(e);
+    }
+
+    /// <summary>A key as Windows tells of it: one that stands for a character is followed by a message with the character. For recorded runs.</summary>
+    public void Press(int key, bool down)
+    {
+        Send(new InputEvent(down ? InputKind.KeyDown : InputKind.KeyUp, key));
+        if (down && key is 8 or 9 or 13 or 27 or 32 or (>= 48 and <= 57) or (>= 65 and <= 90)) Send(new InputEvent(InputKind.Character, key is >= 'A' and <= 'Z' ? key + 32 : key));
     }
 
     /// <summary>An event of the engine's own (M6, gentler jumping): handled at once, as if it had come from the player.</summary>
@@ -74,6 +95,7 @@ public sealed partial class Machine
                 if (!Paused && _keys.TryGetValue(e.Code, out var k)) Scripts.RunIfSet(k.Released); break;
             case InputKind.Character: if (!Paused) TypeCharacter((char)e.Code); break;
             case InputKind.Focus:
+                if (e.Code != 0) IsAsleep = false;
                 if (e.Code == 0) _keysDown.Clear(); // the releases go to another window
                 SuspendSticks(e.Code == 0);
                 if (_focusScript != 0) Scripts.Call(_focusScript, 0, [Interpreter.Literal(e.Code)]);

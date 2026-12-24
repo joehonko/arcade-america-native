@@ -62,6 +62,15 @@ public sealed partial class Machine : ISpriteHost
     const int LastButton = 5001, ScreenWidth = 5003, ScreenHeight = 5004, MouseX = 5005, MouseY = 5006, ClickX = 5007, ClickY = 5008,
         RunMode = 5011, AudioState = 5012, Processor = 5013, Always1 = 5014, AlsoAlways1 = 5015, Joysticks = 5016, CurrentSprite = 5017;
 
+    /// <summary>For comparisons (M8): starts at a file with the variables that all files share as the original has them, screen size and all.</summary>
+    public void Start(string file, Func<int, short> shared)
+    {
+        for (int n = LastButton; n <= LastShared; n++) Data.SetGlobal(n, shared(n));
+        Open(file);
+    }
+
+    const int LastShared = 5521;
+
     /// <summary>Starts the game at a file: the first one, or another one for tests.</summary>
     public void Start(string file = FirstFile)
     {
@@ -76,6 +85,7 @@ public sealed partial class Machine : ISpriteHost
             foreach (var (variable, value) in NewGame) Data.SetGlobal(variable, value);
             Data.SetGlobal(Location, location);
         }
+        SendVolumes(); // as the player left them the last time
         Open(file);
     }
 
@@ -118,7 +128,7 @@ public sealed partial class Machine : ISpriteHost
     public void RunMillisecond()
     {
         HandleOneMessage();
-        if (!Paused)
+        if (!Paused && !IsAsleep)
         {
             Layer.Tick();
             Scripts.RunTimers();
@@ -126,15 +136,7 @@ public sealed partial class Machine : ISpriteHost
             CheckPairs();
             EndSounds();
             Scripts.RunPostedCalls();
-            if (_runOnce != 0)
-            {
-                ushort script = _runOnce;
-                Scripts.Run(script);
-                Layer.Tick();
-                _runOnce = 0;
-            }
         }
-        if (_nextFile is { } next && !HasEnded) SwitchFile(next);
         PassMillisecond();
     }
 
@@ -158,7 +160,7 @@ public sealed partial class Machine : ISpriteHost
         (_mouseScript, _keyFilter, _pauseScript, _activationScript, _focusScript, _runOnce, _textInput) = (0, 0, 0, 0, 0, 0, 0);
         _cursor = 1;
         Scripts.Open(file);
-        _bitmaps.Clear(); _loadedBefore.Clear(); _sprites.Clear(); _texts.Clear(); _clones.Clear();
+        _bitmaps.Clear(); Memory.Clear(); _sprites.Clear(); _texts.Clear(); _clones.Clear();
         if (!_savedStrings.TryGetValue(name, out var strings)) _savedStrings[name] = strings = new StringStore(file);
         _strings = strings;
         Data.ClearPerFile();
@@ -212,10 +214,10 @@ public sealed partial class Machine : ISpriteHost
         return System.Text.Encoding.Latin1.GetString(op.Code, op.At + 2, length);
     }
 
-    /// <summary>The switch itself waits for the main loop. Keys and typing end at once (93F8).</summary>
+    /// <summary>The switch itself is a message of the original to itself (0x4C9): it waits for the next round, and for the messages that came before. Keys and typing end at once (93F8).</summary>
     void AskForFile(string name)
     {
-        _nextFile = name;
+        (_nextFile, _messagesBeforeSwitch) = (name, _input.Count + (_runOnce != 0 ? 1 : 0));
         _keys.Clear();
         if (_textInput != 0) EndTyping(cancel: true);
         foreach (var sound in _playing.Values) sound.DoneScript = 0;
@@ -225,7 +227,7 @@ public sealed partial class Machine : ISpriteHost
     {
         Scripts.Register(0x0D, _ => HasEnded = true);
         Scripts.Register(0x12, RunFile);
-        Scripts.Register(0x15, op => { _runOnce = op.U16(2); return true; });
+        Scripts.Register(0x15, op => { (_runOnce, _messagesBeforeOnce) = (op.U16(2), _input.Count + (_nextFile != null ? 1 : 0)); return true; });
         Scripts.Register(0x46, ReadClock);
         Scripts.RegisterBuiltIn(46, a =>
         {
@@ -267,7 +269,7 @@ public sealed partial class Machine : ISpriteHost
                 var op = new Op(step, 0);
                 var arguments = new ushort[op.U16(4)];
                 for (int i = 0; i < arguments.Length; i++) arguments[i] = op.U16(6 + 2 * i);
-                Scripts.Call(op.U16(2), arguments.Length, arguments);
+                Scripts.Call(op.U16(2), 0, arguments); // CD10: the arguments go into the locals of whatever script runs now
                 break;
         }
     }

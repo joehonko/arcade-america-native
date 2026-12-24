@@ -6,7 +6,7 @@ namespace ArcadeAmerica.Play;
 /// <summary>
 /// Takes the player's place for checks without a person (--input file): one command per line, handed to the same places as the real devices.
 /// wait ms | play (waits until the player can move) | key n [ms] | down n | up n | text abc | pad A+DPadLeft [ms] | paddown A+X | padup | stick x y
-/// | plug / unplug / button n 0|1 / axis n value (a virtual gamepad in SDL) | mouse x y (the game's pixels,
+/// | plug [name] / unplug / button n 0|1 / axis n value (a virtual gamepad in SDL) | mouse x y (the game's pixels,
 /// from the corner of 800 x 600) | click | window w h | active 0/1 | shot file | say text | measure ms
 /// (writes into settings.log how fast the pictures come) | option name value (a line of the section [Engine]) | quit
 /// </summary>
@@ -62,7 +62,7 @@ sealed class Rehearsal(string file)
                 case "paddown": Pad = Pad with { Buttons = Inputs(a[1]) }; break;
                 case "padup": Pad = default; break;
                 case "stick": Pad = Pad with { X = Float(a[1]), Y = Float(a[2]) }; break;
-                case "plug": _virtual = new VirtualPad(); _virtual.Plug(); break;
+                case "plug": _virtual = new VirtualPad(); _virtual.Plug(a.Length > 1 ? string.Join(' ', a.Skip(1)) : null); break;
                 case "unplug": _virtual!.Unplug(); break;
                 case "button": _virtual!.Button(Int(a[1]), a[2] == "1"); break;
                 case "axis": _virtual!.Axis(Int(a[1]), short.Parse(a[2], CultureInfo.InvariantCulture)); break;

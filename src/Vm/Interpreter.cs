@@ -34,6 +34,8 @@ public sealed class Interpreter
     public bool Aborted { get; set; }
     /// <summary>The scripts running now, innermost last: for error messages.</summary>
     public Stack<int> Running { get; } = new();
+    /// <summary>Told about every script that starts, for comparisons with the original.</summary>
+    public Action<int>? Entered { get; set; }
 
     public Interpreter(Func<uint> now, uint seed)
     {
@@ -83,11 +85,18 @@ public sealed class Interpreter
         var code = Code(id, ResourceType.Script);
         if (Running.Count + 1 >= MaxDepth) throw new ScriptErrorException($"scripts call each other too deeply: {string.Join(" ", Running)}");
         Running.Push(id);
+        Entered?.Invoke(id);
         try { return RunCode(code); }
         catch (ScriptErrorException e) when (!e.Data.Contains("script"))
         {
             e.Data["script"] = $"{File.Name}, scripts {string.Join(" < ", Running)}";
             throw;
+        }
+        // A number that names no resource of the kind wanted: the original says "Invalid resource" and closes (exe F360). Here only the script ends, on purpose (FORMAT.md)
+        catch (InvalidDataException e) when (Unknown == UnknownOperations.Log)
+        {
+            Log($"{e.Message}, scripts {string.Join(" < ", Running)}");
+            return false;
         }
         finally { Running.Pop(); }
     }
@@ -143,6 +152,19 @@ public sealed class Interpreter
     public void RunPostedCalls() => Posted.Run(RunPosted);
 
     // ---- Saving ----
+
+    /// <summary>What the last expressions left on their stack (<see cref="Evaluator.Beyond"/>). It came later than the rest, so it stands at the end of a saved state.</summary>
+    public void SyncRemains(StateArchive a)
+    {
+        if (!a.GoesOn) return;
+        a.Mark("expressions");
+        var remains = _evaluator.Remains.Select(v => (int)v).ToList();
+        a.SyncList(remains, v => a.Sync(v), () => 0);
+        if (a.IsReading) _evaluator.Remains = [.. remains.Select(v => (short)v)];
+    }
+
+    /// <summary>What the original finds behind the arguments when a built-in function was given too few of them.</summary>
+    public short BeyondArguments => _evaluator.Beyond;
 
     /// <summary>
     /// Writes or reads the state between two rounds of the main loop, when no script is running. The file must be open already. Of the

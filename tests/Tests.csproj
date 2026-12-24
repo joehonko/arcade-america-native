@@ -13,7 +13,7 @@
     <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../src/Probe/Pilot.cs;../src/Probe/Explorer.cs;../src/Probe/KeysFile.cs;../src/Probe/PlayableEngine.cs" LinkBase="Probe" />
+    <Compile Include="../src/Probe/Pilot.cs;../src/Probe/Explorer.cs;../src/Probe/KeysFile.cs;../src/Probe/PlayableEngine.cs;../src/Probe/ProcessSpeed.cs" LinkBase="Probe" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../src/Formats/Formats.csproj" />

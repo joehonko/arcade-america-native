@@ -17,6 +17,8 @@ public sealed class StateArchive
     public static StateArchive Reader(Stream stream) => new(null, new BinaryReader(stream, Encoding.UTF8, leaveOpen: true));
 
     public bool IsReading => _in != null;
+    /// <summary>False when a state that is read has nothing after this place: it was saved before a part was added at the end.</summary>
+    public bool GoesOn => _in == null || _in.BaseStream.Position < _in.BaseStream.Length;
 
     public void Sync(ref int v) { if (_in != null) v = _in.ReadInt32(); else _out!.Write(v); }
     public void Sync(ref uint v) { if (_in != null) v = _in.ReadUInt32(); else _out!.Write(v); }

@@ -1,4 +1,4 @@
-Arcade America Native 0.7.2: the player's guide
+Arcade America Native 0.8.0: the player's guide
 ==============================================
 
 This program plays your own copy of Arcade America (7th Level, 1996) on
@@ -73,8 +73,8 @@ asking.
 -----------------------
 Display  full screen, size (fit or whole multiples), smoothing, smooth
          movement (figures glide between the original's steps), HD art (see
-         6), colour-blind filters (red, green, blue weakness) and reduced
-         flashing.
+         6), softer edges for it, colour-blind filters (red, green, blue
+         weakness) and reduced flashing.
 Sound    louder speech, music and effects volume, captions (see 7).
 Text     larger text, an outline, a plainer font, colours under the mouse.
 Controls gamepad buttons, keys, dead zone, and "press once" instead of
@@ -109,7 +109,7 @@ Without waifu2x everything else works; the page says what is missing.
 7. Captions (optional)
 ----------------------
 Captions show who speaks and the words of the speech. Names come with the
-program (speakers.txt; most still say "Someone speaks"). The WORDS are made
+program (speakers.txt; most speakers have none yet). The WORDS are made
 on YOUR computer by whisper.cpp from the game's own speech, into
 captions.txt next to settings.ini; they are never downloaded or shared.
 - Get whisper.cpp for Windows (free, MIT licence) from
@@ -128,14 +128,17 @@ captions.txt next to settings.ini; they are never downloaded or shared.
 -------------
 - Only the 1996 Windows CD version has been examined. Others may work but
   are not known; the program says so when it sees one.
-- Most speakers in captions are "Someone speaks"; how well Whisper heard
-  the words was not measured, and some short talk gets no caption.
-- Stronger steering in the air was only tried by a person, not tested
-  against every wall.
-- Some rooms were not compared picture by picture with the original (New
-  York's room 3, the second parts of Oklahoma, Miami and New York,
-  Woodstock and the endings), and a full play-through by a person is still
-  to come.
+- Most speakers in captions have no name yet, and Whisper mishears some
+  words: compared with its largest model, the small one gets about one word
+  in four differently. A larger model from the same page does better and
+  takes longer. Captions made before version 0.8 stay as they are; delete
+  captions.txt and make them again to get the short calls too.
+- Passwords written down from version 0.7 lack their last letter and are
+  refused; saves from 0.7 still load.
+- The passwords after Oklahoma, the Alamo, Mardi Gras and Miami are refused
+  when Oklahoma's piece was found. That is a fault of the original, kept as
+  it is; a saved game (F10 > Save) goes on from there.
+- A full play-through by a person is still to come.
 - Windows only.
 Problems are written to settings.log next to settings.ini.
 

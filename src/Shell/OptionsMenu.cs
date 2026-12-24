@@ -233,6 +233,7 @@ public sealed class OptionsMenu(EngineOptions options, Bindings bindings, SaveFo
         .. art == null ? (Entry[])[] :
         [
             new("HD art", OnOff(options.HdArt), art.HasPictures ? "Finer pictures, made on this computer from your own game files." : "There are no HD pictures yet, so nothing changes. Make them under \"HD pictures\".", Change: _ => options.HdArt = !options.HdArt),
+            new("HD edges", options.SoftHdEdges ? "Soft" : "Original", options.SoftHdEdges ? "HD figures without the stair steps and dots of the original's drawings." : "HD figures keep the outlines and dots of the original's drawings.", Change: _ => options.SoftHdEdges = !options.SoftHdEdges),
             new("HD pictures", art.IsMaking ? "being made" : art.HasPictures ? "" : "none yet", "See which parts of the game have HD pictures, and make them.", () => Go(Page.HdPictures)),
         ],
         Leave(),

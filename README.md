@@ -16,11 +16,11 @@ its owners' (see Legal).
 | Part | State |
 |---|---|
 | Game | The whole game: every location, the hidden bonuses, the map, passwords, saves and the three endings, by running the original scripts; the tests play it through to the good ending |
-| Faithfulness | Rooms, timing and sound compared with the original running under otvdm; with every option off the picture is pinned by a test |
+| Faithfulness | Compared with the original running under otvdm, millisecond by millisecond: script variables, sprites and pictures, in every location; with every option off the picture is pinned by a test |
 | Modern basics | Any window size and full screen, Xbox-style gamepads, rebindable keys and buttons, save anywhere (F5/F9, eight slots), the original's saves brought in |
 | HD art | Pictures at twice the size, made on your computer from your files by waifu2x; smooth movement between the original's steps |
 | Easier play and accessibility | Countdown, lives, ammunition, health, villains off, any location, game speed, gentler jumping; colour-blind filters, reduced flashing, louder speech, tips, captions made on your computer by whisper.cpp |
-| Tests | About 530; `dotnet test ArcadeAmerica.slnx -c Release`. Without the game most of them skip, none fail |
+| Tests | About 630; `dotnet test ArcadeAmerica.slnx -c Release`. Without the game most of them skip, none fail |
 
 Only the 1996 Windows CD version has been examined; others get a warning (the files are recognised by size and
 SHA-256). Known gaps are listed at the end of the player's guide, `release/README.txt`, and in `ROADMAP.md`.
@@ -90,7 +90,7 @@ your game's files (read only) ──> Formats (7LB files, pictures, sounds, scri
 | `src/Probe` | Runs the original on a hidden desktop to compare with it (research tool) |
 | `src/Release` | Makes and checks the release zip |
 | `tools` | Research scripts and `FORMAT.md`, the file format as far as it is known |
-| `ROADMAP.md` | Milestones M1 to M7 and every decision |
+| `ROADMAP.md` | Milestones M1 to M8 and every decision |
 
 ## Legal
 

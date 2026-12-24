@@ -3,7 +3,7 @@ using System.Text;
 
 namespace ArcadeAmerica.Probe;
 
-/// <summary>Win32 calls used by the probe. Process memory is opened for reading only.</summary>
+/// <summary>Win32 calls used by the probe. Process memory is opened for reading only, except by Steering (M8), for the process the probe started.</summary>
 static class Native
 {
     public const uint DesktopAll = 0x01FF, ProcessRead = 0x0410;
@@ -31,6 +31,8 @@ static class Native
     [DllImport("user32")] public static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32")] public static extern bool GetWindowRect(nint hwnd, out Rect r);
     [DllImport("user32")] public static extern bool PostMessageW(nint hwnd, uint msg, nint w, nint l);
+    [DllImport("user32")] public static extern int GetDlgCtrlID(nint hwnd);
+    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint SendMessageW(nint hwnd, uint msg, nint w, string l);
     [DllImport("user32")] public static extern uint MapVirtualKeyW(uint code, uint type);
     [DllImport("user32")] public static extern bool PrintWindow(nint hwnd, nint hdc, uint flags);
     [DllImport("user32")] public static extern nint GetDC(nint hwnd);
@@ -44,4 +46,12 @@ static class Native
     [DllImport("kernel32")] public static extern nint VirtualQueryEx(nint p, nint address, out MemInfo info, nint len);
     [DllImport("kernel32")] public static extern unsafe bool ReadProcessMemory(nint p, nint address, void* buffer, nint size, out nint read);
     [DllImport("winmm")] public static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm")] public static extern uint timeGetTime();
+    [DllImport("kernel32")] public static extern unsafe bool WriteProcessMemory(nint p, nint address, void* buffer, nint size, out nint written);
+    [DllImport("kernel32")] public static extern nint VirtualAllocEx(nint p, nint address, nint size, uint kind, uint protect);
+    [DllImport("ntdll")] public static extern int NtSuspendProcess(nint process);
+    [DllImport("ntdll")] public static extern int NtResumeProcess(nint process);
+    [DllImport("kernel32")] public static extern bool VirtualProtectEx(nint p, nint address, nint size, uint protect, out uint before);
+    [DllImport("psapi")] public static extern bool EnumProcessModulesEx(nint p, [Out] nint[] modules, int size, out int needed, uint which);
+    [DllImport("psapi", CharSet = CharSet.Unicode)] public static extern int GetModuleBaseNameW(nint p, nint module, StringBuilder name, int max);
 }

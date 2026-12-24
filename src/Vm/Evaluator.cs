@@ -11,23 +11,36 @@ public delegate short? BuiltIn(ReadOnlySpan<short> arguments);
 /// <summary>Evaluates the original's expressions (exe 1F74): a stack machine on 16-bit numbers, one byte per token.</summary>
 public sealed class Evaluator(DataSegment data, Func<int, short[], short?> callBuiltIn, Func<int, int, short[], short> callScript)
 {
-    readonly List<short> _stack = [];
+    // One array for all expressions, as in the original (DS:0748, its height in DS:40E4). Nothing clears a place that was taken off:
+    // some built-in functions read past the arguments they were given and find the rest of an earlier expression there (Beyond).
+    readonly short[] _stack = new short[896];
+    int _height;
+
+    /// <summary>What the stack still holds just behind the arguments of the built-in function that runs now.</summary>
+    public short Beyond { get; private set; }
+
+    /// <summary>For saved states: the stack between two expressions, without the empty places at its end.</summary>
+    public short[] Remains
+    {
+        get => _stack[..(Array.FindLastIndex(_stack, v => v != 0) + 1)];
+        set { Array.Clear(_stack); value.CopyTo(_stack, 0); }
+    }
 
     public short Evaluate(byte[] code, int at)
     {
-        int bottom = _stack.Count;
+        int bottom = _height;
         try
         {
             for (byte token; (token = code[at]) != 0;) at = Run(token, code, at + 1);
-            return _stack.Count > bottom ? _stack[bottom] : throw new ScriptErrorException("an expression has no value");
+            return _height > bottom ? _stack[bottom] : throw new ScriptErrorException("an expression has no value");
         }
-        finally { _stack.RemoveRange(bottom, _stack.Count - bottom); }
+        finally { _height = bottom; }
     }
 
     static ushort U16(byte[] code, int at) => BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(at));
 
-    void Push(int value) => _stack.Add((short)value);
-    short Pop() { short v = _stack[^1]; _stack.RemoveAt(_stack.Count - 1); return v; }
+    void Push(int value) => _stack[_height++] = (short)value;
+    short Pop() => _stack[--_height];
     int PopAddress() => (ushort)Pop();
 
     int Run(byte token, byte[] code, int at)
@@ -52,9 +65,9 @@ public sealed class Evaluator(DataSegment data, Func<int, short[], short?> callB
             case 0x23: a = PopAddress(); data[a]--; Push(data[a]); return at;
             case 0x24: a = PopAddress(); Push(data[a]); data[a]--; return at;
             // Short cuts for || and &&: skip the right side when the left one decides. The distance counts from its own place.
-            case 0x25: if (_stack[^1] == 0) return at + 2; Push(1); return at + U16(code, at);
-            case 0x26: if (_stack[^1] != 0) return at + 2; Push(0); return at + U16(code, at);
-            case 0x27: Push(data[(ushort)_stack[^1]]); return at;
+            case 0x25: if (_stack[_height - 1] == 0) return at + 2; Push(1); return at + U16(code, at);
+            case 0x26: if (_stack[_height - 1] != 0) return at + 2; Push(0); return at + U16(code, at);
+            case 0x27: Push(data[(ushort)_stack[_height - 1]]); return at;
             case >= 0x11 and <= 0x20: b = Pop(); a = Pop(); Push(Combine(token, a, b)); return at;
             default: throw new UnknownOperationException($"unknown expression token {token:X2}");
         }
@@ -83,14 +96,14 @@ public sealed class Evaluator(DataSegment data, Func<int, short[], short?> callB
 
     short[] PopArguments(int count)
     {
-        var arguments = _stack.GetRange(_stack.Count - count, count).ToArray();
-        _stack.RemoveRange(_stack.Count - count, count);
-        return arguments;
+        _height -= count;
+        return _stack[_height..(_height + count)];
     }
 
     void CallBuiltIn(int count)
     {
         var arguments = PopArguments(count);
+        Beyond = _stack[_height + count];
         short function = Pop();
         Push(callBuiltIn(function, arguments) ?? function);
     }

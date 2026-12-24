@@ -62,7 +62,7 @@ public sealed class SmoothMovement
         _steps.Clear(); _new.Clear(); _left.Clear();
         foreach (var s in sprites)
         {
-            bool shown = s.Shown && s.Drawn;
+            bool shown = s.Shown;
             if (!_tracks.TryGetValue(s, out var t)) _tracks[s] = t = new Track();
             if (shown && !t.Shown) { (t.Glide, t.LastMove) = (default, 0); _new.Add(t); Look(t, s); }
             else if (shown && (s.X != t.X || s.Y != t.Y)) Step(t, s, now);

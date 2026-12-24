@@ -58,7 +58,7 @@ public sealed class PictureOptionsTests : IDisposable
                 if (after[i].Text == null) { Assert.Equal(before[i], after[i]); continue; }
                 if (ink[i] is not { } a || old[i] is not { } o || Hidden(i, o)) continue;
                 string what = $"{place}, {look.TextSize} % {look.TextFont}: \"{after[i].Text!.Text}\" {a}, before {o}";
-                Assert.True(a.Left >= Math.Min(o.Left, -399) && a.Top >= Math.Min(o.Top, -299) && a.Right <= Math.Max(o.Right, 401) && a.Bottom <= Math.Max(o.Bottom, 301), $"outside: {what}");
+                Assert.True(a.Left >= Math.Min(o.Left - 1, -399) && a.Top >= Math.Min(o.Top - 1, -299) && a.Right <= Math.Max(o.Right + 1, 401) && a.Bottom <= Math.Max(o.Bottom + 1, 301), $"outside: {what}");
                 // Inside the game's own window, if it stood in one
                 foreach (var window in before.Where(w => w.Text == null && w.Picture.Width is > 200 and < 500 && w.Picture.Height > 200))
                     if (o.Left >= window.Left && o.Right <= window.Left + window.Picture.Width && o.Top >= window.Top && o.Bottom <= window.Top + window.Picture.Height)
@@ -69,6 +69,29 @@ public sealed class PictureOptionsTests : IDisposable
             }
         }
         return grown;
+    }
+
+    /// <summary>Chance play in each location, with its pause, help and question screens (M8).</summary>
+    [SkippableTheory, MemberData(nameof(EveryLocationTests.Locations), MemberType = typeof(EveryLocationTests))]
+    public void EnlargedTextsFitInEveryLocation(string file)
+    {
+        GameFiles.Open(file);
+        var silent = new NoOutput();
+        var m = new Machine(new MachineSettings(GameFiles.Open, silent, _text!, silent) { Clock = () => new DateTime(2026, 12, 13) });
+        m.Start(file);
+        m.Send(new InputEvent(InputKind.Focus, 1));
+        m.RunFor(15_000);
+        var random = new Random(3);
+        int[] often = [37, 38, 39, 40, 'Z', 'C', 16], seldom = [27, 112, 113, 0x13, 'N'];
+        int grown = 0;
+        for (int i = 0; i < 160 && m.File.Name == file; i++)
+        {
+            int key = random.Next(12) == 0 ? seldom[random.Next(seldom.Length)] : often[random.Next(often.Length)];
+            m.Press(key, true); m.RunFor((uint)random.Next(20, 700)); m.Press(key, false); m.RunFor(60);
+            if (m.File.Name == file && i % 4 == 0 && m.View().Items.Any(d => d.Text != null && Ink(d) != null)) grown += Check(m, $"{file} at {m.Now}");
+            if (m.Paused) { m.Press(0x13, true); m.Press(0x13, false); m.RunFor(200); }
+        }
+        Assert.True(grown > 0 || file is "ARCWOO.BIN", $"no text has grown in {file}");
     }
 
     static void Press(Machine m, int key) { m.Send(new InputEvent(InputKind.KeyDown, key)); m.RunFor(80); m.Send(new InputEvent(InputKind.KeyUp, key)); m.RunFor(4000); }

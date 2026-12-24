@@ -319,10 +319,10 @@ public class LevelTests
         m.Start("ARCALC.BIN");
         while (m.Data.GetGlobal(4392) != 114 && m.Now < 60_000) m.RunMillisecond();
         m.RunFor(1500);
-        // Places of the player, in the order the original had them. The first one differs by 1: see ROADMAP.md, milestone 3.
-        Assert.Equal((-310, 114), (m.Data.GetGlobal(4391), m.Data.GetGlobal(4392)));
-        Assert.Equal([-295, -280, -265], Places(Right, 250, 4391));
-        Assert.Equal([-280, -295, -310], Places(Left, 250, 4391));
+        // Places of the player, in the order the original had them.
+        Assert.Equal((-311, 114), (m.Data.GetGlobal(4391), m.Data.GetGlobal(4392)));
+        Assert.Equal([-296, -281, -266], Places(Right, 250, 4391));
+        Assert.Equal([-281, -296, -311], Places(Left, 250, 4391));
         Assert.Equal([99, 89, 79], Places(Up, 250, 4392));
 
         List<int> Places(int key, uint hold, int variable)

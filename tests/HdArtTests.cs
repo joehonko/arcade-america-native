@@ -175,6 +175,20 @@ public sealed class HdArtTests : IDisposable
     }
 
     [Fact]
+    public void SoftEdgesChangeOnlyWhileTheyAreOnAndNeedNoNewPictures()
+    {
+        var game = Game(1);
+        Convert(game, new Doubler());
+        using var library = Library();
+        uint[] Pixels() => library.Sprite(game.ReadBitmap(1), game.DefaultPalette)!.Pixels;
+        var before = Pixels();
+        library.SoftEdges = true;
+        Assert.NotEqual(before, Pixels());
+        library.SoftEdges = false;
+        Assert.Equal(before, Pixels());
+    }
+
+    [Fact]
     public void NewPicturesAppearWhileTheGameRuns()
     {
         var game = Game(4);
@@ -309,6 +323,9 @@ public sealed class HdArtTests : IDisposable
         To(menu, "HD art"); menu.Change(1);
         Assert.True(options.HdArt);
         Assert.Contains("no HD pictures yet", menu.View().Rows[menu.View().Selected].Hint);
+        Assert.False(options.SoftHdEdges);
+        To(menu, "HD edges"); menu.Change(1);
+        Assert.Equal(("1", true), (silent.Settings[("Engine", "SoftHdEdges")], options.SoftHdEdges));
 
         To(menu, "HD pictures"); menu.Choose();
         Assert.Equal("HD pictures", menu.View().Title);

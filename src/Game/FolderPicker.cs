@@ -4,7 +4,7 @@ using ArcadeAmerica.Platform;
 namespace ArcadeAmerica.Play;
 
 /// <summary>
-/// The window's side of choosing the game (M7): Windows' own folder dialog and message boxes. What is chosen, checked and remembered is
+/// The window's side of choosing the game (M7): Windows' own folder dialog, and messages with our own button names. What is chosen, checked and remembered is
 /// decided in GameChoice, which is tested; this file only shows things.
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
@@ -30,20 +30,68 @@ sealed class FolderPicker : IGameChooser
         return chosen;
     }
 
-    public bool TryAgain(string message) => Message(message + "\n\nPress Retry to choose another folder.", RetryCancel | Warning) == Retry;
+    public bool TryAgain(string message) =>
+        Ask(message, "Choose another folder", "Quit") switch
+        {
+            null => MessageBoxW(0, message + "\n\nDo you want to choose another folder?", Title, YesNo | Warning) == Yes,
+            var answer => answer == 0,
+        };
 
     public DifferentAnswer Different(string message) =>
-        Message(message + "\n\nYes: play anyway.\nNo: choose another folder.\nCancel: quit.", YesNoCancel | Warning) switch
+        Ask(message, "Play anyway", "Choose another folder", "Quit") switch
         {
-            Yes => DifferentAnswer.Play,
-            No => DifferentAnswer.ChooseAnother,
+            // Windows' own buttons can only ask one thing; whoever wants neither closes the folder dialog that follows
+            null => MessageBoxW(0, message + "\n\nDo you want to play anyway?", Title, YesNo | Warning) == Yes ? DifferentAnswer.Play : DifferentAnswer.ChooseAnother,
+            0 => DifferentAnswer.Play,
+            1 => DifferentAnswer.ChooseAnother,
             _ => DifferentAnswer.Quit,
         };
 
     public void Tell(string message) => Message(message, Warning);
 
-    const int Warning = 0x30, RetryCancel = 5, YesNoCancel = 3, Retry = 4, Yes = 6, No = 7;
-    static int Message(string text, int kind) => MessageBoxW(0, text, Title, kind);
+    const int Warning = 0x30, YesNo = 4, Yes = 6;
+    static void Message(string text, int kind) => MessageBoxW(0, text, Title, kind);
+
+    /// <summary>
+    /// A warning with our own words on the buttons: those of a message box are named by Windows in the player's language, so our text could
+    /// not speak of them (M8). The number of the button; closing the window counts as the last one, which quits. Null when Windows cannot
+    /// show such a dialog.
+    /// </summary>
+    static unsafe int? Ask(string message, params string[] answers)
+    {
+        const int FirstButton = 100;
+        const uint CanBeClosed = 0x8, SizeToContent = 0x1000000;
+        var texts = answers.Append(message).Append(Title).Select(Marshal.StringToHGlobalUni).ToArray();
+        try
+        {
+            var buttons = stackalloc DialogButton[answers.Length];
+            for (int i = 0; i < answers.Length; i++) buttons[i] = new DialogButton { Id = FirstButton + i, Text = texts[i] };
+            var dialog = new Dialog
+            {
+                Size = (uint)sizeof(Dialog), Flags = CanBeClosed | SizeToContent, Title = texts[^1], Content = texts[^2], Icon = WarningIcon,
+                ButtonCount = (uint)answers.Length, Buttons = (nint)buttons, DefaultButton = FirstButton,
+            };
+            if (TaskDialogIndirect(&dialog, out int pressed, 0, 0) != 0) return null;
+            return pressed >= FirstButton && pressed < FirstButton + answers.Length ? pressed - FirstButton : answers.Length - 1;
+        }
+        catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException) { return null; }
+        finally { foreach (nint t in texts) Marshal.FreeHGlobal(t); }
+    }
+
+    const nint WarningIcon = 0xFFFF; // TD_WARNING_ICON
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct DialogButton { public int Id; public nint Text; }
+
+    /// <summary>TASKDIALOGCONFIG of commctrl.h, which is packed without gaps.</summary>
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    struct Dialog
+    {
+        public uint Size; public nint Owner, Instance; public uint Flags, CommonButtons; public nint Title, Icon, Instruction, Content;
+        public uint ButtonCount; public nint Buttons; public int DefaultButton; public uint RadioCount; public nint Radios; public int DefaultRadio;
+        public nint Verification, Expanded, ExpandedControl, CollapsedControl, FooterIcon, Footer, Callback, CallbackData; public uint Width;
+    }
+
+    [DllImport("comctl32")] static extern unsafe int TaskDialogIndirect(Dialog* config, out int button, nint radio, nint verified);
 
     static string? Show()
     {

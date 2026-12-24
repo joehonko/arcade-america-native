@@ -25,6 +25,7 @@ public sealed partial class Machine
     readonly Dictionary<int, LiveText> _texts = [];
     readonly Dictionary<string, StringStore> _savedStrings = new(StringComparer.OrdinalIgnoreCase);
     StringStore _strings = null!;
+    internal StringStore Texts => _strings;
     // Typing: the text it happens in (an operand, 0 = none), where the result goes, and the script that follows
     ushort _textInput, _typedTarget, _typedScript;
     int _typedLength;
@@ -50,16 +51,12 @@ public sealed partial class Machine
         Scripts.RegisterBuiltIn(57, a => Compare(_strings.Get((ushort)a[0]), _strings.Get((ushort)a[1]), StringComparison.Ordinal));
         Scripts.RegisterBuiltIn(58, a => Compare(_strings.Get((ushort)a[0]), _strings.Get((ushort)a[1]), StringComparison.OrdinalIgnoreCase));
         Scripts.RegisterBuiltIn(99, a => (short)(_strings.Get((ushort)a[0])?.Length ?? 0));
-        Scripts.RegisterBuiltIn(116, a => _strings.Get((ushort)a[0]) is { } s && a[1] >= 0 && a[1] < s.Length ? (short)s[a[1]] : (short)0);
+        Scripts.RegisterBuiltIn(116, a => _strings.Get((ushort)a[0]) is { } s && a[1] >= 0 && a[1] < s.Length ? (short)(sbyte)s[a[1]] : (short)0);
         Scripts.RegisterBuiltIn(117, a =>
         {
             ushort slot = (ushort)a[0];
             if (slot == 0 || StringStore.IsStored(slot) || (uint)a[1] >= LongestText) return null;
-            // Behind the end the original writes into memory that no text reaches: nothing to see, so nothing is done.
-            string s = _strings.Get(slot)!;
-            if (a[1] > s.Length) return null;
-            char c = (char)(a[2] & 0xFF);
-            _strings.Set(slot, c == 0 ? s[..a[1]] : a[1] == s.Length ? s + c : s[..a[1]] + c + s[(a[1] + 1)..]);
+            _strings.SetCharacter(slot, a[1], (char)(a[2] & 0xFF));
             return null;
         });
     }

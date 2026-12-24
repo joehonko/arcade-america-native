@@ -4,9 +4,10 @@ namespace ArcadeAmerica.Formats;
 
 /// <summary>
 /// Type 0x11. <see cref="Members"/> lists everything that belongs to the sprite: pictures, texts, but also its paths and sounds.
+/// A sprite that loads late takes its pictures from the file when it shows them, and keeps the last twenty (exe 632E, spr 637E).
 /// Frame numbers in paths count only the members that can be shown (pictures and texts).
 /// </summary>
-public sealed record SpriteDefinition(Operand Depth, bool LoadsAllAtOnce, bool HasExtraColours, IReadOnlyList<Operand> Members)
+public sealed record SpriteDefinition(Operand Depth, bool LoadsLate, bool HasExtraColours, IReadOnlyList<Operand> Members)
 {
     const int HeaderSize = 20;
 

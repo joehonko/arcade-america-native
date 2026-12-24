@@ -32,6 +32,8 @@ public sealed class EngineOptions(ISettings saved)
     public Smoothing Smoothing { get => Choice<Smoothing>("Smoothing"); set => Set("Smoothing", value.ToString()); }
     /// <summary>Pictures of twice the size, made from the player's own files on this computer, see HdArt.</summary>
     public bool HdArt { get => Flag("HdArt"); set => Set("HdArt", value ? "1" : "0"); }
+    /// <summary>The outlines of HD figures without the original's stair steps, see SoftEdges (M8).</summary>
+    public bool SoftHdEdges { get => Flag("SoftHdEdges"); set => Set("SoftHdEdges", value ? "1" : "0"); }
     /// <summary>Figures glide between the places where the scripts put them.</summary>
     public bool SmoothMovement { get => Flag("SmoothMovement"); set => Set("SmoothMovement", value ? "1" : "0"); }
     /// <summary>Where the HD pictures are, and waifu2x (the program or its folder). Null: the usual places. Only changed in the file itself.</summary>

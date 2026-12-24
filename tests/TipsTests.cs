@@ -70,7 +70,7 @@ public class TipsTests
 [Trait("Category", "Slow")]
 public class TipsFollowTheRunsTests
 {
-    public static TheoryData<string, string> Runs => new() { { "whole-game", "" }, { "miami-bonus", "ARCMIA1" }, { "washington-bonus", "ARCWAS 2" }, { "alamo-bonus", "ARCALA 3" } };
+    public static TheoryData<string, string> Runs => new() { { "whole-game", "" }, { "miami-bonus", "ARCMIA1" }, { "washington-bonus", "ARCWAS 2" }, { "alamo-bonus", "ARCALA 3" }, { "oklahoma-bonus", "ARCOKL1" } };
 
     /// <param name="only">For the runs to the hidden bonuses: only the tips in that file, or that file's room, are followed.</param>
     [SkippableTheory, MemberData(nameof(Runs))]

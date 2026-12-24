@@ -50,14 +50,16 @@ public sealed class Sprite(int id, int depth, IReadOnlyList<SpritePicture> frame
     public bool MirrorY { get; set; }                   // +3F
     /// <summary>Position and mirroring that wait until <see cref="Drawn"/> is switched on again.</summary>
     internal (int X, int Y, bool MirrorX, bool MirrorY) Waiting; // +4, +6, +40
+    /// <summary>How the sprite was mirrored when it was last painted. The original paints only when a step or script asks for it (36E0), so a new side may be seen a little later (M8).</summary>
+    internal (bool X, bool Y) Painted;
     public Box Box { get; internal set; }               // +8
 
     /// <summary>The single picture, and the pictures shown together, which win when there are any.</summary>
-    public SpritePicture? Picture { get; internal set; } = frames.Count > 0 ? frames[0] : null; // +2C
+    public SpritePicture? Picture { get; internal set; } // +2C
     internal List<(SpritePicture Picture, Box Box)> Together { get; } = []; // +32, +52
 
     public bool Shown { get; internal set; }            // +54
-    /// <summary>Path step 0xE switches this off: the sprite then keeps its state but is not drawn or moved.</summary>
+    /// <summary>Path step 0xE switches this off: the sprite then stays on the screen as it is, and what changes about it waits. The part that draws never asks for it (spr 6706, 36E0; seen side by side, M8).</summary>
     public bool Drawn { get; internal set; } = true;    // +5C
     internal bool Active { get; set; }                  // +62
     internal bool Paused { get; set; }                  // +63
@@ -82,6 +84,10 @@ public sealed class Sprite(int id, int depth, IReadOnlyList<SpritePicture> frame
     internal bool InPathScript, ResumesAfterScript;     // +60, +5A
     public bool HasPath => Path.Length > 0;
 
+    /// <summary>The pictures that were loaded when the sprite was made (+34), and those it loaded late, the last used one first (+30, +48).</summary>
+    internal readonly HashSet<int> AtOnce = [];
+    internal readonly List<int> AtHand = [];
+
     // From the resource
     public ushort ClickScript { get; set; }
     public bool ClickDisabled { get; set; }
@@ -91,9 +97,9 @@ public sealed class Sprite(int id, int depth, IReadOnlyList<SpritePicture> frame
     /// <summary>The pictures to draw, in place.</summary>
     public IEnumerable<DrawItem> Items()
     {
-        if (!Shown || !Drawn) yield break;
-        if (Together.Count > 0) foreach (var (picture, box) in Together) yield return new DrawItem(picture.Bitmap, box.Left, box.Top, MirrorX, MirrorY) { Sprite = Id, Text = picture.Text?.Look };
-        else if (Picture != null) yield return new DrawItem(Picture.Bitmap, Box.Left, Box.Top, MirrorX, MirrorY) { Sprite = Id, Text = Picture.Text?.Look };
+        if (!Shown) yield break;
+        if (Together.Count > 0) foreach (var (picture, box) in Together) yield return new DrawItem(picture.Bitmap, box.Left, box.Top, Painted.X, Painted.Y) { Sprite = Id, Text = picture.Text?.Look };
+        else if (Picture != null) yield return new DrawItem(Picture.Bitmap, Box.Left, Box.Top, Painted.X, Painted.Y) { Sprite = Id, Text = Picture.Text?.Look };
     }
 
     internal Box Place(SpritePicture p)
@@ -108,6 +114,7 @@ public sealed class Sprite(int id, int depth, IReadOnlyList<SpritePicture> frame
         Depth = a.Sync(Depth);
         (X, Y, MirrorX, MirrorY) = (a.Sync(X), a.Sync(Y), a.Sync(MirrorX), a.Sync(MirrorY));
         Waiting = (a.Sync(Waiting.X), a.Sync(Waiting.Y), a.Sync(Waiting.MirrorX), a.Sync(Waiting.MirrorY));
+        if (a.IsReading) Painted = (MirrorX, MirrorY);
         Box = Box.Sync(a);
         Picture = picture(Picture);
         a.SyncList(Together, t => (picture(t.Picture)!, t.Box.Sync(a)), () => default);
@@ -153,9 +160,10 @@ public sealed class Sprite(int id, int depth, IReadOnlyList<SpritePicture> frame
     public static bool Touch(Sprite a, Sprite b, bool aEvenHidden, bool bEvenHidden, bool sameDepthOnly)
     {
         if (sameDepthOnly && a.Depth != b.Depth || !a.Shown && !aEvenHidden || !b.Shown && !bEvenHidden || a.Box.Intersect(b.Box).IsEmpty) return false;
-        foreach (var p in a.Parts())
-            foreach (var q in b.Parts())
-                if (PixelsMeet(a, p, b, q)) return true;
+        bool turned = a.Together.Count > 0 && b.Together.Count == 0; // 0816: the single picture first
+        foreach (var p in (turned ? b : a).Parts())
+            foreach (var q in (turned ? a : b).Parts())
+                if (turned ? PixelsMeet(b, p, a, q) : PixelsMeet(a, p, b, q)) return true;
         return false;
     }
 
@@ -164,10 +172,7 @@ public sealed class Sprite(int id, int depth, IReadOnlyList<SpritePicture> frame
         var both = p.Box.Intersect(q.Box);
         if (both.IsEmpty) return false;
         (Bitmap8 pb, Bitmap8 qb) = (p.Picture.Bitmap, q.Picture.Bitmap);
-        for (int y = both.Top; y < both.Bottom; y++)
-            for (int x = both.Left; x < both.Right; x++)
-                if (a.HasPixel(pb, x - p.Box.Left, y - p.Box.Top) && b.HasPixel(qb, x - q.Box.Left, y - q.Box.Top)) return true;
-        return false;
+        return PixelTest.Meet(new(pb, both.Left - p.Box.Left, both.Top - p.Box.Top, a.MirrorX, a.MirrorY), new(qb, both.Left - q.Box.Left, both.Top - q.Box.Top, b.MirrorX, b.MirrorY), both.Right - both.Left, both.Bottom - both.Top);
     }
 
     bool HasPixel(Bitmap8 b, int x, int y) => b.Pixels[(MirrorY ? b.Height - 1 - y : y) * b.Width + (MirrorX ? b.Width - 1 - x : x)] != 0;

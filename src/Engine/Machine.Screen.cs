@@ -13,7 +13,8 @@ public sealed partial class Machine
     const int FadeStepMilliseconds = 14;
 
     readonly Dictionary<int, Bitmap8> _bitmaps = [];
-    readonly HashSet<int> _loadedBefore = []; // the same numbers, except after a saved state was read: then the pictures are read when they are needed
+    PictureMemory? _memory;
+    PictureMemory Memory => _memory ??= new(TypeOf, PictureOf, WhileLoading);
     readonly Dictionary<int, Sprite> _sprites = [];
     readonly Dictionary<int, int> _clones = []; // number of the copy, number of the sprite it was made from
     GamePalette _palette = null!;
@@ -67,7 +68,9 @@ public sealed partial class Machine
         Scripts.Register(0x4B, op => // 95EC
         {
             if (Existing(op.U16(2)) is not { } s) return true;
-            Store(op.U16(4), 0);
+            // The original clears the first variable as if it were always a global one. A local one keeps what it held when the sprite
+            // shows no picture, and the global variable 5118 + n becomes 0 instead.
+            Data.SetGlobal(op.U16(4), 0);
             int at = 4;
             foreach (int id in s.PictureIds()) { Store(op.U16(at), id); at += 2; }
             return true;
@@ -92,12 +95,16 @@ public sealed partial class Machine
         Scripts.RegisterBuiltIn(126, a => Geometry.Distance(a[0], a[1], a[2], a[3]));
         Scripts.Register(0x60, op => { _palette = File.ReadPalette(Scripts.ResourceId(op.U16(2))); return true; });
         Scripts.RegisterBuiltIn(68, a => (short)(IsShown(Interpreter.Literal(a[0])) ? 1 : 0));
-        Scripts.RegisterBuiltIn(90, a => { if (IsSprite(a[0])) Layer.Do(LoadSprite(Interpreter.Literal(a[0])), a[1], a[2..]); return null; });
-        Scripts.RegisterBuiltIn(91, a => { if (IsSprite(a[0])) Layer.Append(LoadSprite(Interpreter.Literal(a[0])), a[1], Jumps is { } jumps ? jumps.Steer(this, a) : a[2..]); return null; });
+        Scripts.RegisterBuiltIn(90, a => { var given = WithBeyond(a[1], a[2..]); if (IsSprite(a[0])) Layer.Do(LoadSprite(Interpreter.Literal(a[0])), a[1], given); return null; });
+        Scripts.RegisterBuiltIn(91, a => { var given = WithBeyond(a[1], Jumps is { } jumps ? jumps.Steer(this, a) : a[2..]); if (IsSprite(a[0])) Layer.Append(LoadSprite(Interpreter.Literal(a[0])), a[1], given); return null; });
         Scripts.RegisterBuiltIn(101, a => CloneSprite((ushort)a[0]));
         Scripts.RegisterBuiltIn(102, a =>
         {
-            if (_clones.ContainsKey((ushort)a[0])) { RemoveSprite((ushort)a[0]); _clones.Remove((ushort)a[0]); }
+            // Any sprite is unloaded, also one that is not a copy (6796). Alcatraz leaves it to this to take a ghost away with its room
+            int id = (ushort)a[0];
+            if (id >= File.Resources.Count && !_clones.ContainsKey(id) || TypeOf(id) != ResourceType.Sprite) return null;
+            RemoveSprite(id);
+            _clones.Remove(id);
             return null;
         });
         Scripts.RegisterBuiltIn(108, a =>
@@ -111,7 +118,7 @@ public sealed partial class Machine
     // ---- Resources ----
 
     ResourceType TypeOf(int id) => _clones.ContainsKey(id) ? ResourceType.Sprite
-        : (uint)id < (uint)File.Resources.Count ? File.Resources[id].Type : throw new ScriptErrorException($"there is no resource {id}");
+        : (uint)id < (uint)File.Resources.Count ? File.Resources[id].Type : throw new InvalidDataException($"{File.Name}: there is no resource {id}");
 
     /// <summary>Only sprites and texts have a state of their own. Everything else is read when it is needed.</summary>
     bool Load(Op op)
@@ -121,6 +128,7 @@ public sealed partial class Machine
         {
             case ResourceType.Sprite: LoadSprite(raw); break;
             case ResourceType.Text: Text(raw); break;
+            default: Memory.Load(Scripts.ResourceId(raw)); break;
         }
         return true;
     }
@@ -134,6 +142,7 @@ public sealed partial class Machine
             case ResourceType.Text: ForgetText(id); break;
             case ResourceType.Sound: EndSound(id); break;
             case ResourceType.Music: if (_music?.Id == id) StopMusic(); break;
+            default: Memory.Forget(id); break;
         }
         return true;
     }
@@ -143,29 +152,37 @@ public sealed partial class Machine
     Bitmap8 Picture(int id)
     {
         if (_bitmaps.TryGetValue(id, out var b)) return b;
-        if (_loadedBefore.Add(id)) WhileLoading(id, ResourceType.Bitmap);
         return _bitmaps[id] = File.ReadBitmap(id);
     }
 
     /// <summary>
-    /// Loading a picture or a sound took a while, so the original lets the sprites go on meanwhile, without their scripts (6C46, F4AC).
+    /// Loading a picture took a while, so the original lets the sprites go on meanwhile, without their scripts (6C46, F4AC).
     /// Levels count on it: they start the platforms and measure them after the next picture. The original takes one pass before loading and
     /// one after every full 8 KB as long as something is left to read (res 7B0).
     /// </summary>
-    void WhileLoading(int id, ResourceType type)
+    void WhileLoading(int id)
     {
         const int Part = 0x2000;
-        // Not again for a picture that a sprite needs in the middle of a pass. A script started by a path is fine: exits load the next room so.
-        if (_loading || Layer.IsRunning && !Layer.InScript) return;
-        _loading = true;
+        Loading?.Invoke(id);
         bool held = Layer.HoldsScripts;
         Layer.HoldsScripts = true;
-        for (int left = File.Find(id, type).Size; left > 0; left -= Part) Layer.Tick();
+        for (int left = File.Find(id, ResourceType.Bitmap).Size; left > 0; left -= Part) Layer.Tick();
         Layer.HoldsScripts = held;
-        _loading = false;
     }
 
-    bool _loading;
+    void ISpriteHost.UsePicture(int part) { Memory.Load(part); Memory.Use(part); }
+    void ISpriteHost.LeavePicture(int part) => Memory.Leave(part);
+
+    /// <summary>Told when the sprites go on because something is loaded, for comparisons with the original.</summary>
+    public Action<int>? Loading { get; set; }
+
+    /// <summary>
+    /// The steps 0x11 (intervals) and 0x12 (show a frame) can be given one value less than they take. The original reads it all the same
+    /// (spr 5ED8, 5FAC: they count the sprite and the action as well), from what an earlier expression left behind. So a landing in
+    /// Alcatraz begins with one frame of a picture that has nothing to do with it.
+    /// </summary>
+    ReadOnlySpan<short> WithBeyond(short action, ReadOnlySpan<short> given) =>
+        action == 0x12 && given.Length == 0 || action == 0x11 && given.Length == 1 ? (short[])[.. given, Scripts.BeyondArguments] : given;
 
     /// <summary>The original loads what a script names only if it is a sprite, and otherwise does nothing (660A). The finale of Las Vegas names resource 0 when it is opened without having won.</summary>
     bool IsSprite(short number) => TypeOf(Scripts.ResourceId(Interpreter.Literal(number))) == ResourceType.Sprite;
@@ -177,14 +194,18 @@ public sealed partial class Machine
         var data = File.Bytes(File.Find(_clones.GetValueOrDefault(id, id), ResourceType.Sprite));
         var definition = SpriteDefinition.Read(data);
         var frames = new List<SpritePicture>();
+        var atOnce = new List<int>();
         foreach (var member in definition.Members) // no file of the game names a member by a variable
         {
             int part = Scripts.ResourceId(member.Raw);
+            if (!definition.LoadsLate) Memory.Load(part);
+            if (Memory.Has(part)) { Memory.Use(part); atOnce.Add(part); }
             if (TypeOf(part) == ResourceType.Text) frames.Add(Text(member.Raw).Picture);
             else if (PictureFor(part) is { } picture) frames.Add(picture);
         }
         sprite = NewSprite(id, Scripts.Value(definition.Depth.Raw), frames, data);
         _sprites[id] = sprite;
+        sprite.AtOnce.UnionWith(atOnce);
         Layer.Add(sprite);
         return sprite;
     }
@@ -207,6 +228,16 @@ public sealed partial class Machine
     {
         if (!_sprites.Remove(id, out var sprite)) return;
         Layer.Remove(sprite);
+        foreach (var member in SpriteDefinition.Read(File.Bytes(File.Find(_clones.GetValueOrDefault(id, id), ResourceType.Sprite))).Members) // 5B06
+        {
+            int part = Scripts.ResourceId(member.Raw);
+            switch (TypeOf(part))
+            {
+                case ResourceType.Bitmap or ResourceType.PlacedImage: Memory.Leave(part); break;
+                case ResourceType.Sound: EndSound(part); break;
+                case ResourceType.Music: if (_music?.Id == part) StopMusic(); break;
+            }
+        }
         foreach (int text in _texts.Where(t => sprite.Frames.Contains(t.Value.Picture) && !_sprites.Values.Any(s => s.Frames.Contains(t.Value.Picture))).Select(t => t.Key).ToList())
             ForgetText(text);
     }
@@ -223,7 +254,7 @@ public sealed partial class Machine
 
     // ---- Sprites ----
 
-    bool IsShown(ushort raw) => Existing(raw) is { Shown: true, Drawn: true };
+    bool IsShown(ushort raw) => Existing(raw) is { Shown: true }; // 6A74
 
     bool SwapSprites(Op op) // EF9E
     {
@@ -267,6 +298,7 @@ public sealed partial class Machine
         _background = mode == 0 ? BackgroundPicture(Scripts.ResourceId(op.U16(4))) : null;
         _ground = _background == null ? null : new Ground(_background);
         _colour = mode == 1 ? (byte)Scripts.Value(op.U16(8)) : (byte)0;
+        Layer.PaintAll();
         return true;
     }
 
@@ -274,25 +306,24 @@ public sealed partial class Machine
     Bitmap8 BackgroundPicture(int id)
     {
         if (TypeOf(id) == ResourceType.PlacedImage) id = Scripts.ResourceId(File.ReadPlacedImage(id).Image.Raw);
-        if (_loadedBefore.Contains(id)) return Picture(id);
-        WhileLoading(id, ResourceType.Bitmap); // each time again: a background is not kept
+        if (Memory.Has(id)) return Picture(id);
+        WhileLoading(id); // each time again: a background is not kept
         return File.ReadBitmap(id);
     }
 
     bool StampSprite(Op op)
     {
         var sprites = op.U16(2) == 0 ? Layer.Sprites.ToList() : Existing(op.U16(2)) is { } one ? [one] : [];
-        foreach (var s in sprites)
-        {
-            Stamp(s);
-            if (op.Byte(4) == 0) Layer.Hide(s);
-        }
+        foreach (var s in sprites) Stamp(s, keep: op.Byte(4) != 0);
         return true;
     }
 
-    public void Stamp(Sprite sprite)
+    void ISpriteHost.Stamp(Sprite sprite) => Stamp(sprite, keep: false);
+
+    /// <summary>Puts what a sprite shows into the background for good. Unless it is kept, the sprite is then hidden and its path is over. Nothing happens to a hidden sprite, or without a background (spr 0426).</summary>
+    public void Stamp(Sprite sprite, bool keep)
     {
-        if (_background == null) return;
+        if (_background == null || !sprite.Shown) return;
         // Drawn on a copy: the picture itself may be shown again later.
         var b = _background = _background with { Pixels = (byte[])_background.Pixels.Clone() };
         int left = (ReferenceComposer.Width - b.Width) / 2 - ReferenceComposer.OriginX, top = (ReferenceComposer.Height - b.Height) / 2 - ReferenceComposer.OriginY;
@@ -307,6 +338,9 @@ public sealed partial class Machine
                     if (c != 0 && (uint)bx < (uint)b.Width && (uint)by < (uint)b.Height) b.Pixels[by * b.Width + bx] = c;
                 }
         }
+        if (keep) return;
+        Layer.Hide(sprite);
+        Layer.StopPath(sprite);
     }
 
     // ---- Fades (3F30, 3D42, 3E3C): the scripts wait for them, the sprites go on ----
@@ -317,18 +351,35 @@ public sealed partial class Machine
     {
         _fadeInAfterStart = true;
         if (!_isDark) return;
-        int steps = FadeSteps(speed);
+        int steps = FadedWithoutPalette(speed) ? 0 : FadeSteps(speed);
         for (int i = 1; i <= steps && !HasEnded; i++) FadeStep(i, steps);
         (_isDark, _brightness) = (false, (1, 1));
+        Layer.PaintAll();
     }
 
     void FadeOut(int speed)
     {
         _fadeInAfterStart = false;
         if (_isDark) return;
-        int steps = FadeSteps(speed);
+        int steps = FadedWithoutPalette(speed) ? 0 : FadeSteps(speed);
         for (int i = steps - 2; i >= 0 && !HasEnded; i--) FadeStep(i, steps);
         (_isDark, _brightness) = (true, (0, 1));
+    }
+
+    /// <summary>
+    /// For comparisons with the original side by side (M8). On a screen without a palette, and so under otvdm, the original fades with a growing or
+    /// shrinking rectangle that never waits: 30 steps at full speed, with one pass over the sprites before each but the first (3D42, 3E3C, 3B56, 3BEA).
+    /// </summary>
+    public bool FadesWithoutPalette { get; set; }
+
+    bool FadedWithoutPalette(int speed)
+    {
+        if (!FadesWithoutPalette) return false;
+        bool held = Layer.HoldsScripts;
+        Layer.HoldsScripts = true;
+        for (int i = Math.Max(2, (FadeSteps(speed) * 30 + 50) / 100); i > 1; i--) Layer.Tick();
+        Layer.HoldsScripts = held;
+        return true;
     }
 
     bool _fading;

@@ -22,6 +22,10 @@ public sealed class HdLibrary(string folder, Action<string>? log = null) : IFine
     readonly LinkedList<Loaded> _byUse = [];
     readonly HashSet<string> _missing = [];
 
+    /// <summary>The option "HD edges: Soft", see <see cref="Hd.SoftEdges"/>.</summary>
+    public bool SoftEdges { get => _soft; set { if (_soft == value) return; _soft = value; _loaded.Clear(); _byUse.Clear(); Memory = 0; } }
+    bool _soft;
+
     public string Folder => folder;
     public long Memory { get; private set; }
     /// <summary>The texts are made by the program, which has the fonts.</summary>
@@ -70,7 +74,7 @@ public sealed class HdLibrary(string folder, Action<string>? log = null) : IFine
         if (wanted.Count < 2) return;
         var all = wanted.ToArray();
         var made = new FinePicture?[all.Length];
-        Parallel.For(0, all.Length, i => made[i] = Load(all[i].Key, all[i].Value));
+        Parallel.For(0, all.Length, i => made[i] = Load(all[i].Key, all[i].Value, frame.FullPalette));
         for (int i = 0; i < all.Length; i++) Keep(all[i].Key, made[i]);
     }
 
@@ -84,7 +88,7 @@ public sealed class HdLibrary(string folder, Action<string>? log = null) : IFine
             return node.Value.Picture;
         }
         if (_missing.Contains(key)) return null;
-        return Keep(key, Load(key, picture));
+        return Keep(key, Load(key, picture, palette));
     }
 
     FinePicture? Keep(string key, FinePicture? fine)
@@ -97,7 +101,7 @@ public sealed class HdLibrary(string folder, Action<string>? log = null) : IFine
         return fine;
     }
 
-    FinePicture? Load(string key, Bitmap8 picture)
+    FinePicture? Load(string key, Bitmap8 picture, GamePalette palette)
     {
         foreach (var pack in _packs.Values)
         {
@@ -111,6 +115,7 @@ public sealed class HdLibrary(string folder, Action<string>? log = null) : IFine
                 var d = image.Data;
                 if (image.Channels == 3) for (int i = 0, at = 0; i < pixels.Length; i++, at += 3) pixels[i] = 0xFF000000u | (uint)d[at + 2] << 16 | (uint)d[at + 1] << 8 | d[at];
                 else for (int i = 0, at = 0; i < pixels.Length; i++, at += 4) pixels[i] = (uint)d[at + 3] << 24 | (uint)d[at + 2] << 16 | (uint)d[at + 1] << 8 | d[at];
+                if (_soft && image.Channels == 4) { Hd.SoftEdges.RemoveDots(picture, palette, pixels); Hd.SoftEdges.Apply(picture, pixels); }
                 return new FinePicture(image.Width, image.Height, pixels);
             }
             catch (Exception e) when (e is IOException or InvalidDataException or ObjectDisposedException) { Tell($"HD pictures: {e.Message}"); }

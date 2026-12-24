@@ -68,6 +68,12 @@ public sealed partial class Machine
         SyncScreen(a);
         SyncAudio(a);
         a.Mark("end");
+        Scripts.SyncRemains(a);
+        SyncPictures(a);
+        if (a.GoesOn) foreach (string file in _savedStrings.Keys.Order(StringComparer.OrdinalIgnoreCase).ToList()) _savedStrings[file].SyncRemains(a);
+        SyncVolumesBefore(a);
+        // The easier rules "every second loss": whether the next one counts. Without it each loading would give one loss for nothing
+        if (a.GoesOn) for (int i = 0; i < _skipNext.Length; i++) a.Sync(ref _skipNext[i]);
     }
 
     static void SyncOptional(StateArchive a, ref string? text)
@@ -136,10 +142,25 @@ public sealed partial class Machine
         foreach (int[] keys in _slotKeys) SyncNumbers(a, keys);
     }
 
+    /// <summary>Which pictures are loaded for which sprite. A save made before 0.8 ends earlier: then what a sprite has is taken to be all it shows.</summary>
+    void SyncPictures(StateArchive a)
+    {
+        if (!a.GoesOn)
+        {
+            foreach (var s in Layer.Sprites) foreach (var f in s.Frames) if (f.Text == null && Memory.Has(f.Part) && s.AtOnce.Add(f.Part)) Memory.Use(f.Part);
+            return;
+        }
+        a.Mark("pictures");
+        Memory.Sync(a);
+        foreach (var s in Layer.Sprites) { SyncNumbers(a, s.AtOnce); a.SyncList(s.AtHand, n => a.Sync(n), () => 0); }
+    }
+
     void SyncScreen(StateArchive a)
     {
         a.Mark("screen");
-        SyncNumbers(a, _loadedBefore);
+        var loaded = Memory.Loaded.ToHashSet(); // saves made before 0.8 know only this much; the rest follows at the end
+        SyncNumbers(a, loaded);
+        if (a.IsReading) { Memory.Clear(); foreach (int id in loaded) Memory.Remember(id); }
         SyncByNumber(a, _clones, n => a.Sync(n), () => 0);
 
         // Texts first, since sprites show them. One that its sprite has left behind can still be shown by another one.
@@ -221,5 +242,16 @@ public sealed partial class Machine
         if (a.Sync(_audioPausedAt != null)) _audioPausedAt = a.Sync(_audioPausedAt ?? 0);
         a.Sync(ref _muted);
         a.Sync(ref _soundVolume); a.Sync(ref _musicVolume);
+        if (!a.IsReading) return;
+        // Saved before version 0.8: steps of 0 to 31, also while the sound is off
+        if (_soundVolume <= LoudestStep && _musicVolume <= LoudestStep) (_soundVolume, _musicVolume) = (_soundVolume * Loudest / LoudestStep, _musicVolume * Loudest / LoudestStep);
+        (_soundBefore, _musicBefore) = (_soundVolume, _musicVolume);
+    }
+
+    /// <summary>The volumes to go back to when the sound is off; at the end of a saved state, since they came later than the rest.</summary>
+    void SyncVolumesBefore(StateArchive a)
+    {
+        if (a.GoesOn) { a.Sync(ref _soundBefore); a.Sync(ref _musicBefore); }
+        else if (_muted) (_soundVolume, _musicVolume) = (0, 0);
     }
 }

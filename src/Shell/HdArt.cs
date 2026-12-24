@@ -47,6 +47,8 @@ public sealed class HdArt : IDisposable
     public IFinePictures Pictures => _library;
     /// <summary>Goes up when there are new pictures.</summary>
     public int Version { get; private set; }
+    /// <summary>The option "HD edges".</summary>
+    public bool SoftEdges { get => _library.SoftEdges; set { if (_library.SoftEdges == value) return; _library.SoftEdges = value; Version++; } }
     public bool HasWaifu2x => _enlarger() != null;
     public bool IsMaking => _thread is { IsAlive: true };
     /// <summary>In bytes: the unpacked pictures kept for drawing.</summary>

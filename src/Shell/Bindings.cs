@@ -105,11 +105,13 @@ public static class InputNames
         _ => action.ToString(),
     };
 
-    /// <summary>Buttons are named by their place on an Xbox gamepad. Which letters stand on them depends on the make.</summary>
+    /// <summary>
+    /// What stands on the buttons depends on the make. SDL tells of A, B, X and Y by their place, except on Nintendo's gamepads: there by the letter
+    /// on the button (its hint SDL_GAMECONTROLLER_USE_BUTTON_LABELS, on by default), so they have their own names (M8; before, A was called B).
+    /// </summary>
     public static string Of(PadInput input, PadStyle style = PadStyle.Xbox) => (input, style) switch
     {
         (PadInput.A, PadStyle.PlayStation) => "Cross", (PadInput.B, PadStyle.PlayStation) => "Circle", (PadInput.X, PadStyle.PlayStation) => "Square", (PadInput.Y, PadStyle.PlayStation) => "Triangle",
-        (PadInput.A, PadStyle.Nintendo) => "B", (PadInput.B, PadStyle.Nintendo) => "A", (PadInput.X, PadStyle.Nintendo) => "Y", (PadInput.Y, PadStyle.Nintendo) => "X",
         (PadInput.LeftShoulder, PadStyle.PlayStation) => "L1", (PadInput.RightShoulder, PadStyle.PlayStation) => "R1", (PadInput.LeftTrigger, PadStyle.PlayStation) => "L2", (PadInput.RightTrigger, PadStyle.PlayStation) => "R2",
         (PadInput.LeftShoulder, PadStyle.Nintendo) => "L", (PadInput.RightShoulder, PadStyle.Nintendo) => "R", (PadInput.LeftTrigger, PadStyle.Nintendo) => "ZL", (PadInput.RightTrigger, PadStyle.Nintendo) => "ZR",
         (PadInput.LeftShoulder, _) => "LB", (PadInput.RightShoulder, _) => "RB", (PadInput.LeftTrigger, _) => "LT", (PadInput.RightTrigger, _) => "RT",

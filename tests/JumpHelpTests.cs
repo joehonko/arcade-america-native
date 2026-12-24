@@ -3,7 +3,7 @@ using Xunit;
 
 namespace ArcadeAmerica.Tests;
 
-/// <summary>Gentler jumping (M6) on Alcatraz's first room: the player starts at -310,114 on a platform that ends at x -141.</summary>
+/// <summary>Gentler jumping (M6) on Alcatraz's first room: the player starts at -311,114 on a platform that ends at x -141.</summary>
 public class JumpHelpTests
 {
     const int X = 4391, Y = 4392, State = 595, JumpKey = 'C', RightKey = 0x27;
@@ -17,7 +17,7 @@ public class JumpHelpTests
         m.Start("ARCALC.BIN");
         while (m.Data.GetGlobal(Y) != 114 && m.Now < 60_000) m.RunMillisecond();
         m.RunFor(1500);
-        Assert.Equal((-310, 114, Stands), (m.Data.GetGlobal(X), m.Data.GetGlobal(Y), m.Data.GetGlobal(State)));
+        Assert.Equal((-311, 114, Stands), (m.Data.GetGlobal(X), m.Data.GetGlobal(Y), m.Data.GetGlobal(State)));
         return m;
     }
 
@@ -126,14 +126,13 @@ public class JumpHelpCostTests
     }
 }
 
-/// <summary>The automatic player of M3 finishes Alcatraz with buffered jumps. (Measured 2026-12-19: with stronger steering in the air it loses its
-/// lives, because its jumps are worked out for the original distances and overshoot; a person steers. The grace at edges needs the program
+/// <summary>The automatic player of M3 finishes Alcatraz with buffered jumps and, since it counts it in (M8), with stronger steering in the air. (The grace at edges needs the program
 /// around the machine to go back in time, which the automatic player does not do; JumpHelpTests check it.)</summary>
 [Trait("Category", "Slow")]
 public class JumpHelpPilotTests
 {
     /// <param name="everything">Also every easier rule at once: no countdown, unlimited lives, ammunition and health, no villains (M6 step 9).</param>
-    [SkippableTheory, InlineData(true, 100, false), InlineData(true, 100, true)]
+    [SkippableTheory, InlineData(true, 100, false), InlineData(true, 100, true), InlineData(false, 125, false), InlineData(false, 150, false), InlineData(false, 200, false), InlineData(false, 150, true)]
     public void TheAutomaticPlayerFinishesAlcatraz(bool buffer, int air, bool everything)
     {
         GameFiles.Open("ARCALC.BIN");
@@ -142,7 +141,7 @@ public class JumpHelpPilotTests
         if (everything) m.Rules = new GameRules(Countdown.Off, Supply.Unlimited, Supply.Unlimited, Supply.Unlimited, VillainsOff: true);
         m.Start("ARCALC.BIN");
         var log = new System.Text.StringBuilder();
-        var pilot = new Probe.Pilot(new Probe.PlayableEngine(m, m.Now), s => log.AppendLine(s)) { Deadline = 600_000, ShootsWithin = 220, StopsWithin = 150 };
+        var pilot = new Probe.Pilot(new Probe.PlayableEngine(m, m.Now), s => log.AppendLine(s)) { Deadline = 600_000, ShootsWithin = 220, StopsWithin = 150, AirControl = air };
         Assert.True(pilot.PlayDirect(), log.ToString());
     }
 }

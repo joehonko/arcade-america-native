@@ -48,7 +48,7 @@ public sealed class Waifu2x(string program) : IEnlarger
         var start = new ProcessStartInfo(program) { WorkingDirectory = Path.GetDirectoryName(program)!, CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
         foreach (string a in (string[])["-i", from, "-o", to, "-j", "2:2:4", .. Recipe.Arguments]) start.ArgumentList.Add(a);
         Process process;
-        try { process = Process.Start(start)!; }
+        try { process = HelperProgram.Start(start); }
         catch (System.ComponentModel.Win32Exception e) { throw new ConversionException($"waifu2x could not be started: {e.Message}"); }
         using (process)
         {

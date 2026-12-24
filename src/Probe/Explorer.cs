@@ -13,7 +13,7 @@ sealed class Explorer(Func<string, GameFile> open)
 {
     const int Left = 37, Up = 38, Right = 39, Down = 40, Shoot = 90, Jump = 67, Pull = 16, Bump = 88;
 
-    public sealed record Node(byte[] State, Node? Before, List<(uint Time, int Key, bool Down)> Keys, string File, int Room, int Piece, string Cell, int Lives, int Health, int Depth, uint Now, IReadOnlyDictionary<int, int> Values)
+    public sealed record Node(byte[] State, Node? Before, List<(uint Time, int Key, bool Down)> Keys, string File, int Room, int Piece, string Cell, int Lives, int Health, int Depth, uint Now, IReadOnlyDictionary<int, int> Values, int On, int X, int Y, bool Special)
     {
         public int Tries;
         public int Ammunition => Values[Pilot.Ammunition];
@@ -31,15 +31,21 @@ sealed class Explorer(Func<string, GameFile> open)
     /// <summary>Lives above this number may be lost on the way.</summary>
     public int LivesToKeep { get; init; } = 99;
     /// <summary>Variables that are asked for in the goal.</summary>
-    public int[] Kept { get; init; } = [];
-    public int[] Extra { get; init; } = [];
+    public int[] Kept { get; set; } = [];
+    public int[] Extra { get; set; } = [];
     /// <summary>When not empty: only places in these rooms are gone on from.</summary>
-    public int[] Rooms { get; init; } = [];
+    public int[] Rooms { get; set; } = [];
+    /// <summary>Places that are not worth keeping.</summary>
+    public Func<Node, bool>? Useless { get; set; }
     public int DifficultyLevel { get; init; } = 1;
     public uint Seed { get; init; } = 1;
     /// <summary>Other numbers for the search itself; the game stays the same.</summary>
     public int Luck { get; init; } = 1;
     public int Ammunition { get; init; } = 10;
+    /// <summary>What stands in the settings file at the start.</summary>
+    public Dictionary<(string, string), string> Saved { get; init; } = [];
+    /// <summary>Like the original under otvdm on a screen with all colours (<see cref="Machine.FadesWithoutPalette"/>), so that a run can be compared with it. Its keys file then has a line "early".</summary>
+    public bool Fades { get; init; }
 
     /// <summary>Places worth going to, and how often to pull there, with a minus looking left: every third planned move goes to one of them.</summary>
     public (int Platform, int X, int Pulls)[] Hints { get; init; } = [];
@@ -49,9 +55,16 @@ sealed class Explorer(Func<string, GameFile> open)
     public Machine New()
     {
         var silent = new NoOutput();
+        foreach (var (key, value) in Saved) silent.Settings[key] = value;
         Machine m = null!;
-        m = new Machine(new MachineSettings(Open, silent, silent, silent) { Seed = Seed, Clock = () => Noon.AddMilliseconds(m.Now) });
+        m = new Machine(new MachineSettings(Open, silent, silent, silent) { Seed = Seed, Clock = () => Noon.AddMilliseconds(m.Now) }) { FadesWithoutPalette = Fades };
         return m;
+    }
+
+    public static void StartAsleep(Machine m, string file)
+    {
+        m.Start(file);
+        KeysFile.Early(m);
     }
 
     static byte[] Save(Machine m) { var s = new MemoryStream(); m.SaveState(s); return s.ToArray(); }
@@ -59,6 +72,7 @@ sealed class Explorer(Func<string, GameFile> open)
     public static bool Controls(Machine m) { if (!Layout.Has(m.File.Name)) return false; var l = Layout.Of(m.File.Name); int s = m.Data.GetGlobal(l.State); return (s is 7 or 4 or 9 or 3 or 5 or 6 or 12 or 14) && m.UsesSticks; }
 
     /// <summary>The small games inside Oklahoma and Miami, which know no figure: the search ends there.</summary>
+    public static bool OtherRules(Node n) => n.Special;
     static bool HasOtherRules(Machine m) => Layout.Has(m.File.Name) && Layout.Of(m.File.Name).FromAbove && m.Data.GetGlobal(Pilot.Scene) == 10;
 
     string CellOf(Machine m)
@@ -69,7 +83,9 @@ sealed class Explorer(Func<string, GameFile> open)
         return $"{m.File.Name} {G(Pilot.Scene)} {G(Pilot.PieceFound)} {G(l.StandsOn)} {G(l.X) / 30} {G(l.Y) / 40} {string.Join(",", Extra.Select(G))}{(LivesToKeep < 99 ? "L" + G(Pilot.Lives) : "")}";
     }
 
-    Node Keep(Machine m, Node? before, List<(uint, int, bool)> keys) => new(Save(m), before, keys, m.File.Name, m.Data.GetGlobal(Pilot.Scene), m.Data.GetGlobal(Pilot.PieceFound), CellOf(m), m.Data.GetGlobal(Pilot.Lives), m.Data.GetGlobal(Pilot.Health), (before?.Depth ?? 0) + 1, m.Now, Kept.Append(Pilot.Ammunition).Append(Layout.Of(m.File.Name).NextRoom).Distinct().ToDictionary(g => g, g => (int)m.Data.GetGlobal(g)));
+    Node Keep(Machine m, Node? before, List<(uint, int, bool)> keys) => new(Save(m), before, keys, m.File.Name, m.Data.GetGlobal(Pilot.Scene), m.Data.GetGlobal(Pilot.PieceFound), CellOf(m), m.Data.GetGlobal(Pilot.Lives), m.Data.GetGlobal(Pilot.Health), (before?.Depth ?? 0) + 1, m.Now, Kept.Append(Pilot.Ammunition).Append(Layout.Of(m.File.Name).NextRoom).Distinct().ToDictionary(g => g, g => (int)m.Data.GetGlobal(g)), Layout.Of(m.File.Name).FromAbove ? -1 : m.Data.GetGlobal(Layout.Of(m.File.Name).StandsOn), Figure(m).X, Figure(m).Y, HasOtherRules(m));
+
+    static (int X, int Y) Figure(Machine m) { var l = Layout.Of(m.File.Name); return l.FromAbove ? m.PlaceOf(m.Data.GetGlobal(l.SpriteOfFigure)) : (m.Data.GetGlobal(l.X), m.Data.GetGlobal(l.Y)); }
 
     /// <summary>The start of a location, or the place where written keys (see ExploreCommand) lead to.</summary>
     public Node Begin(string file, IReadOnlyList<string> keys)
@@ -95,13 +111,46 @@ sealed class Explorer(Func<string, GameFile> open)
         public Layout Layout { get; } = Layout.Of(m.File.Name);
     }
 
-    /// <summary>One chance move.</summary>
-    Node? Move(Node from, Random r, Action<string> log)
+    /// <summary>What a given play leads to; it ends when the room or a life is left.</summary>
+    public Node? Play(Node from, Action<Action<int, bool>, Func<int, bool>> play, int livesToKeep)
     {
         var m = New();
         m.RestoreState(new MemoryStream(from.State));
         var keys = new List<(uint, int, bool)>();
-        void Key(int k, bool down) { keys.Add((m.Now, k, down)); m.Send(new InputEvent(down ? InputKind.KeyDown : InputKind.KeyUp, k)); }
+        bool going = true;
+        void Key(int k, bool down) { keys.Add((m.Now, k, down)); m.Press(k, down); }
+        bool Run(int ms)
+        {
+            for (int i = 0; going && i < ms; i++) { m.RunMillisecond(); if (m.HasEnded || m.File.Name != from.File || m.Data.GetGlobal(Pilot.Scene) != from.Room || m.Data.GetGlobal(Pilot.Lives) < from.Lives) going = false; }
+            return going;
+        }
+        try { play(Key, Run); return Finish(m, from, keys, going, livesToKeep); }
+        catch (Exception e) when (Keep(e, from, keys, m.Now)) { throw; }
+    }
+
+    /// <summary>One chance move.</summary>
+    public Node? Move(Node from, Random r, Action<string> log)
+    {
+        var m = New();
+        var keys = new List<(uint, int, bool)>();
+        try { return Move(m, keys, from, r); }
+        catch (Exception e) when (Keep(e, from, keys, m.Now)) { throw; }
+    }
+
+    /// <summary>AA_ERRORS names a folder for the keys that led from the start of the search to a script error.</summary>
+    static bool Keep(Exception e, Node from, List<(uint, int, bool)> keys, uint now)
+    {
+        if (Environment.GetEnvironmentVariable("AA_ERRORS") is not { } folder) return false;
+        var way = new List<List<(uint, int, bool)>> { keys };
+        for (var n = from; n != null; n = n.Before) way.Insert(0, n.Keys);
+        File.WriteAllLines(Path.Combine(folder, $"error-{Guid.NewGuid():N}.keys"), [$"# {e.Message} at {now} in {from.File} room {from.Room}", .. way.SelectMany(w => w).Select(k => $"{k.Item1} {k.Item2} {(k.Item3 ? 1 : 0)}")]);
+        return false;
+    }
+
+    Node? Move(Machine m, List<(uint, int, bool)> keys, Node from, Random r)
+    {
+        m.RestoreState(new MemoryStream(from.State));
+        void Key(int k, bool down) { keys.Add((m.Now, k, down)); m.Press(k, down); }
         bool Run(int ms)
         {
             for (int i = 0; i < ms; i++) { m.RunMillisecond(); if (m.HasEnded || m.File.Name != from.File || m.Data.GetGlobal(Pilot.Scene) != from.Room || m.Data.GetGlobal(Pilot.Lives) < from.Lives) return false; }
@@ -125,6 +174,12 @@ sealed class Explorer(Func<string, GameFile> open)
                 foreach (int k in player.Held) Key(k, false);
                 moves = r.Next(0, 2);
                 if (going && side != 0 && m.Data.GetGlobal(player.Layout.Faces) == 1 != side > 0) { Key(side > 0 ? Right : Left, true); going = Run(40); Key(side > 0 ? Right : Left, false); if (going) going = Run(200); }
+                if (going && pulls == 0 && r.Next(4) == 0) // a bump to either side, for doors such as New York's
+                {
+                    int turn = r.Next(2) == 0 ? Left : Right;
+                    Key(turn, true); going = Run(40); Key(turn, false);
+                    if (going) { Key(Bump, true); going = Run(60); Key(Bump, false); }
+                }
                 for (; going && pulls > 0; pulls--) { Key(Pull, true); going = Run(60); Key(Pull, false); for (int wait = 0; going && wait < 4000 && !Controls(m); wait += 10) going = Run(10); }
             }
         }
@@ -134,6 +189,7 @@ sealed class Explorer(Func<string, GameFile> open)
             int what = r.Next(100);
             if (Layout.Of(from.File).FromAbove && what < 75) { way = Left + r.Next(4); Key(way, true); going = Run(r.Next(60, 1600)); Key(way, false); }
             else if (Layout.Of(from.File).FromAbove && what < 90) { way = Left + r.Next(4); Key(way, true); going = Run(r.Next(30, 120)); Key(way, false); if (going) { Key(Shoot, true); going = Run(80); Key(Shoot, false); } }
+            else if (Layout.Of(from.File).FromAbove && what < 98) { way = Left + r.Next(4); int act = r.Next(3) == 0 ? Jump : Pull; Key(way, true); going = Run(r.Next(30, 400)); Key(way, false); if (going) { Key(act, true); going = Run(60); Key(act, false); } } // pushes over what it stands in front of
             else if (what < 30) { Key(way, true); going = Run(r.Next(40, 900)); Key(way, false); }
             else if (what < 55) { Key(way, true); Key(Jump, true); going = Run(120); Key(Jump, false); if (going) going = Run(r.Next(0, 700)); Key(way, false); }
             else if (what < 60) { Key(Jump, true); going = Run(120); Key(Jump, false); }
@@ -143,14 +199,25 @@ sealed class Explorer(Func<string, GameFile> open)
             else if (what < 95) { Key(Up, true); going = Run(150); if (going) { Key(Shoot, true); going = Run(r.Next(60, 900)); Key(Shoot, false); } Key(Up, false); }
             else if (what < 97) { Key(Shoot, true); going = Run(r.Next(40, 600)); Key(Shoot, false); }
             else going = Run(r.Next(100, 1500));
-            for (int wait = 0; going && wait < 2500 && !Controls(m); wait += 10) going = Run(10);
+            // Held by something, such as the Alamo's turning cannons: shots at chance moments lead on
+            bool shoots = r.Next(2) == 0;
+            for (int wait = 0; going && wait < (shoots ? 9000 : 2500) && !Controls(m); wait += 10)
+            {
+                if (shoots && r.Next(120) == 0) { Key(Shoot, true); going = Run(60); Key(Shoot, false); }
+                if (going) going = Run(10);
+            }
         }
+        return Finish(m, from, keys, going, LivesToKeep);
+    }
+
+    Node? Finish(Machine m, Node from, List<(uint, int, bool)> keys, bool going, int livesToKeep)
+    {
         if (m.HasEnded) return null;
-        if (m.File.Name == from.File && m.Data.GetGlobal(Pilot.Lives) < Math.Min(from.Lives, LivesToKeep)) return null;
+        if (m.File.Name == from.File && m.Data.GetGlobal(Pilot.Lives) < Math.Min(from.Lives, livesToKeep)) return null;
         if (!going) // another room: wait until it can be played
         {
             string file = m.File.Name; int room = m.Data.GetGlobal(Pilot.Scene);
-            for (int i = 0; i < 40000 && !(Controls(m) && m.CanSave) && !m.HasEnded && !(i > 3000 && m.CanSave && HasOtherRules(m)); i++) m.RunMillisecond();
+            for (int i = 0; i < 40000 && !(Controls(m) && m.CanSave) && !m.HasEnded && !(m.CanSave && HasOtherRules(m)); i++) m.RunMillisecond();
             m.RunFor(300);
             if (m.HasEnded) return null;
         }
@@ -185,7 +252,7 @@ sealed class Explorer(Func<string, GameFile> open)
                 Node? to;
                 try { to = Move(from, r, log); } catch (Exception e) { log($"!! {from.Cell}: {e.Message} {e.Data["script"]}"); continue; }
                 Interlocked.Increment(ref tries);
-                if (to == null) continue;
+                if (to == null || Useless?.Invoke(to) == true) continue;
                 if (firsts.TryAdd($"{to.File} {to.Room} {to.Piece}", to)) log($"{clock.Elapsed.TotalSeconds:F0} s, {tries} tries, {cells.Count} places: new {to.Cell} after {to.Depth} moves, {to.Now / 1000} s of play, lives {to.Lives}, health {to.Health}");
                 bool better = false;
                 if (cells.TryAdd(to.Cell, to) || (better = cells[to.Cell] is var old && (to.Lives, to.Health, to.Ammunition).CompareTo((old.Lives, old.Health, old.Ammunition)) > 0 && cells.TryUpdate(to.Cell, to, old))) if (Rooms.Length == 0 || Rooms.Contains(to.Room)) lock (rooms) { var room = rooms.Find(l => l[0].File == to.File && l[0].Room == to.Room && l[0].Piece == to.Piece); if (better) room?.RemoveAll(n => n.Cell == to.Cell); if (room == null) rooms.Add([to]); else room.Add(to); }

@@ -11,7 +11,12 @@ public interface ISpriteHost
     short Value(ushort operand);
     /// <summary>Runs a path step that carries an operation or a script call, on behalf of a sprite.</summary>
     void RunPathScript(Sprite sprite, byte[] step);
+    /// <summary>Draws a shown sprite into the background, hides it and ends its path.</summary>
     void Stamp(Sprite sprite);
+    /// <summary>A sprite that loads late needs a picture (exe 6D3C). The other sprites go on meanwhile.</summary>
+    void UsePicture(int part) { }
+    /// <summary>It has too many and lets go of one.</summary>
+    void LeavePicture(int part) { }
     void ReportUnknown(string what);
 }
 
@@ -27,7 +32,8 @@ public sealed class SpriteLayer(ISpriteHost host)
 
     readonly List<Sprite> _sprites = [];
     bool _inScript; // a script of one sprite's path runs: no other one starts meanwhile
-    int _cursor = -1; // the sprite whose turn it is during a pass, -1 outside a pass
+    int _cursor; // the sprite whose turn it is during a pass
+    int _passes; // how many passes are under way, one inside the other
 
     /// <summary>Back to front.</summary>
     public IReadOnlyList<Sprite> Sprites => _sprites;
@@ -39,7 +45,7 @@ public sealed class SpriteLayer(ISpriteHost host)
     {
         if (_sprites.Count >= MaxSprites) throw new ScriptErrorException("too many sprites");
         Insert(s);
-        s.Picture ??= s.Frames.Count > 0 ? s.Frames[0] : null;
+        if (s.Picture == null && s.Frames.Count > 0 && Fetch(s, s.Frames[0])) s.Picture = s.Frames[0]; // 1288
         s.Last = Math.Max(0, s.Frames.Count - 1);
         s.Animates = s.Last != s.First;
         s.UpdateBox();
@@ -51,7 +57,7 @@ public sealed class SpriteLayer(ISpriteHost host)
         int at = _sprites.Count;
         while (at > 0 && _sprites[at - 1].Depth > s.Depth) at--;
         _sprites.Insert(at, s);
-        if (_cursor >= at) _cursor++;
+        if (IsRunning && _cursor >= at) _cursor++;
     }
 
     void Take(Sprite s)
@@ -59,11 +65,11 @@ public sealed class SpriteLayer(ISpriteHost host)
         int at = _sprites.IndexOf(s);
         if (at < 0) return;
         _sprites.RemoveAt(at);
-        if (_cursor >= at) _cursor--;
+        if (IsRunning && _cursor >= at) _cursor--;
     }
 
     public void Remove(Sprite s) { Take(s); s.Active = false; }
-    public void Clear() { _sprites.Clear(); _cursor = -1; }
+    public void Clear() { _sprites.Clear(); _cursor = 0; }
 
     public void SetDepth(Sprite s, int depth)
     {
@@ -82,6 +88,7 @@ public sealed class SpriteLayer(ISpriteHost host)
         if (!to.Shown)
         {
             (to.Picture, to.Shown, to.Box, to.X, to.Y, to.FrameDue) = (from.Picture, from.Shown, from.Box, from.X, from.Y, false);
+            to.Painted = from.Painted; // nothing is painted here: the old look stays
             to.Together.Clear();
             to.Together.AddRange(from.Together);
             from.Picture = null;
@@ -101,47 +108,78 @@ public sealed class SpriteLayer(ISpriteHost host)
 
     /// <summary>While this is set, paths wait at steps that run scripts: during fades and file changes (6EE8).</summary>
     public bool HoldsScripts { get; set; }
-    public bool IsRunning => _cursor >= 0;
+    public bool IsRunning => _passes > 0;
     public bool InScript => _inScript;
 
     /// <summary>
-    /// A script that was started by a path can wait for a fade, and the fade passes over the sprites itself. The original keeps one place
-    /// in the list for both passes and puts it back to the start after the inner one, so the outer pass goes on from there.
+    /// A step can start a pass inside the pass: a script waits for a fade, or a picture is loaded. The original keeps one place in the
+    /// list for both. The inner pass begins where the outer one is, and at its end the place goes back to the start. So the outer pass
+    /// takes the sprites after the first one again; and when the step was finished with that, it is the first sprite's path that moves on.
     /// </summary>
     public void Tick()
     {
-        bool inner = _cursor >= 0;
+        if (_cursor < 0) _cursor = 0;
+        _passes++;
         try
         {
-            for (_cursor = 0; _cursor < _sprites.Count; _cursor++)
+            for (; _cursor < _sprites.Count; _cursor++)
             {
+                if (_cursor < 0) continue;
                 var s = _sprites[_cursor];
-                if (s.Step >= 0 && s.Active && !s.Paused && RunStep(s)) Advance(s);
+                if (s.Step >= 0 && s.Active && !s.Paused && RunStep(s) && _cursor >= 0 && _cursor < _sprites.Count) Advance(_sprites[_cursor]);
             }
         }
-        finally { _cursor = inner ? 0 : -1; }
+        finally { (_cursor, _passes) = (0, _passes - 1); }
     }
 
     // ---- Showing and placing ----
 
-    /// <summary>The original redraws here. This engine draws whole frames, so only a frame change that is due matters (36E0).</summary>
-    static void Refresh(Sprite s)
+    /// <summary>The original redraws here (36E0). This engine draws whole frames, so only a frame change that is due matters, and which way round the sprite is painted.</summary>
+    void Refresh(Sprite s)
     {
         s.Moved = false;
-        if (s.Shown && s.Drawn && s.FrameDue) ShowNextFrame(s);
+        if (!s.Shown || !s.Drawn) return;
+        if (s.FrameDue) ShowNextFrame(s);
+        s.Painted = (s.MirrorX, s.MirrorY);
     }
 
+    /// <summary>The whole screen is painted: with a new background, and when a fade begins or ends.</summary>
+    public void PaintAll() { foreach (var s in _sprites) s.Painted = (s.MirrorX, s.MirrorY); }
+
     /// <summary>6766</summary>
-    static void ShowNextFrame(Sprite s)
+    void ShowNextFrame(Sprite s)
     {
         s.Together.Clear();
         s.ShownFrame = s.NextFrame;
         s.NextFrame += s.Forward ? 1 : -1;
         if (s.Forward ? s.NextFrame > s.Last : s.NextFrame < s.Last) s.NextFrame = s.First;
         if ((uint)s.ShownFrame >= (uint)s.Frames.Count) return;
-        s.Picture = s.Frames[s.ShownFrame];
+        var picture = s.Frames[s.ShownFrame];
+        if (!Fetch(s, picture)) return;
+        s.Picture = picture;
         s.UpdateBox();
         s.FrameDue = false;
+    }
+
+    const int MostAtHand = 20;
+
+    /// <summary>
+    /// Sees to it that a sprite has a picture it is about to show. When it has to be loaded first the sprite itself waits, and no script of
+    /// another one's path begins. False when the sprite is gone or was given a new path meanwhile (637E, 62A2, 61A6).
+    /// </summary>
+    bool Fetch(Sprite s, SpritePicture picture)
+    {
+        int part = picture.Part;
+        if (picture.Text != null || s.AtOnce.Contains(part)) return true;
+        if (s.AtHand.Remove(part)) { s.AtHand.Insert(0, part); return true; }
+        bool inScript = _inScript;
+        (s.Active, s.InPathScript, _inScript) = (false, true, true);
+        try { host.UsePicture(part); } finally { _inScript = inScript; }
+        if (!_sprites.Contains(s) || !s.InPathScript) return false;
+        (s.Active, s.InPathScript) = (true, false);
+        if (s.AtHand.Count >= MostAtHand) { host.LeavePicture(s.AtHand[^1]); s.AtHand.RemoveAt(s.AtHand.Count - 1); }
+        s.AtHand.Insert(0, part);
+        return true;
     }
 
     /// <summary>Sets the range of an animation and returns how many frames it has, 0 when the sprite does not have them (667C).</summary>
@@ -168,7 +206,7 @@ public sealed class SpriteLayer(ISpriteHost host)
     public void Hide(Sprite s) => s.Shown = false; // 39D2
 
     /// <summary>6706</summary>
-    static void SetDrawn(Sprite s, bool on, bool refresh)
+    void SetDrawn(Sprite s, bool on, bool refresh)
     {
         if (s.Drawn == on) return;
         s.Drawn = on;
@@ -266,14 +304,28 @@ public sealed class SpriteLayer(ISpriteHost host)
         Advance(s);
     }
 
+    /// <summary>
+    /// Which step of a path it is, counted from 0; -1 for none. In the original's memory every script call is 18 bytes long, with or without
+    /// its six arguments (5408, 5B88). Here it has its real length. The files hold no such step.
+    /// </summary>
+    internal static int StepNumber(byte[] path, int step, bool original)
+    {
+        if (step < 0) return -1;
+        int number = 0;
+        for (int at = 0; at < step && at < path.Length; number++) at += original && U16(path, at) == 0x16 ? 18 : StepSizeAt(path, at);
+        return number;
+    }
+
     /// <summary>The steps of a sprite's path as numbers, the current one marked.</summary>
-    public static string DescribePath(Sprite s)
+    public static string DescribePath(Sprite s) => DescribePath(s.Path, s.Step);
+
+    public static string DescribePath(byte[] path, int step)
     {
         var text = new System.Text.StringBuilder("path");
-        for (int at = 0; at < s.Path.Length; at += StepSizeAt(s.Path, at))
+        for (int at = 0; at < path.Length; at += StepSizeAt(path, at))
         {
-            text.Append(at == s.Step ? " >[" : " [").Append(U16(s.Path, at));
-            for (int i = at + 2; i + 1 < at + StepSizeAt(s.Path, at); i += 2) text.Append(' ').Append((short)(U16(s.Path, i) + (U16(s.Path, i) > 0x159E ? 0x7531 : 0)));
+            text.Append(at == step ? " >[" : " [").Append(U16(path, at));
+            for (int i = at + 2; i + 1 < Math.Min(path.Length, at + StepSizeAt(path, at)); i += 2) text.Append(' ').Append((short)(U16(path, i) + (U16(path, i) > 0x159E ? 0x7531 : 0)));
             text.Append(']');
         }
         return text.ToString();
@@ -347,17 +399,21 @@ public sealed class SpriteLayer(ISpriteHost host)
         Put(p, at + 0x16, steps);
     }
 
+    /// <summary>The path steps that ran, for comparisons with the original.</summary>
+    public SortedSet<int> Reached { get; } = [];
+
     /// <summary>Does what is due of the current step. True when the step is finished (4A3E).</summary>
     bool RunStep(Sprite s)
     {
         var p = s.Path;
         int at = s.Step;
+        Reached.Add(U16(p, at));
         switch (U16(p, at))
         {
             case 1: SetDrawn(s, true, false); return Animate(s, p, at);
             case 2: SetDrawn(s, true, false); return ShowTogether(s, p, at);
             case 3 or 6 or 0x13: return true;
-            case 4: host.Stamp(s); Hide(s); StopPath(s); return true;
+            case 4: host.Stamp(s); return true;
             case 5: SetDrawn(s, true, false); return Timed(s, () => StepAlongCurve(s, p, at));
             case 7: MirrorStep(s, p, at); return AfterPlacing(s);
             case 8: Hide(s); return true;
@@ -446,6 +502,7 @@ public sealed class SpriteLayer(ISpriteHost host)
             int frame = V(p, at + 2 + 2 * i);
             if (frame == -1) continue;
             if ((uint)frame >= (uint)s.Frames.Count) return true;
+            if (!Fetch(s, s.Frames[frame])) return true;
             pictures.Add(s.Frames[frame]);
         }
         s.Together.Clear();
@@ -453,6 +510,7 @@ public sealed class SpriteLayer(ISpriteHost host)
         s.UpdateBox();
         s.Shown = true;
         s.FrameDue = false;
+        s.Painted = (s.MirrorX, s.MirrorY);
         Put(p, at + 0xC, 1);
         return s.FrameInterval == 0;
     }
@@ -581,8 +639,8 @@ public sealed class SpriteLayer(ISpriteHost host)
             case 0xD or 0xE: Put(p, 2, One(a[0])); break;
             case 0xF: Put(p, 2, Raw(a[0])); break;
             case 0x10: for (int i = 0; i < 3; i++) Put(p, 2 + 2 * i, Raw(a[i])); break;
-            case 0x11: Put(p, 2, Raw(a[0])); if (a.Length > 1) Put(p, 4, Raw(a[1])); break;
-            case 0x12: Put(p, 2, a.Length > 0 ? a[0] : 0xFFFF); break;
+            case 0x11: Put(p, 2, Raw(a[0])); Put(p, 4, Raw(a[1])); break;
+            case 0x12: Put(p, 2, a[0]); break;
         }
         return p;
     }
@@ -592,7 +650,7 @@ public sealed class SpriteLayer(ISpriteHost host)
     {
         switch (action)
         {
-            case 4: host.Stamp(s); Hide(s); StopPath(s); break;
+            case 4: host.Stamp(s); break;
             case 7:
                 var before = (s.MirrorX, s.MirrorY);
                 SetMirror(s, a[0] != 0, a[1] != 0);
@@ -609,9 +667,9 @@ public sealed class SpriteLayer(ISpriteHost host)
             case 0x10: SetFrames(s, a[0], a[1], a[2]); break;
             case 0x11:
                 if (s.HasPath) { s.NextMoveTime += (uint)(a[0] - (int)s.MoveInterval); s.MoveInterval = (uint)a[0]; } else SetMoveInterval(s, a[0]);
-                if (a.Length > 1) ChangeFrameInterval(s, a[1]);
+                ChangeFrameInterval(s, a[1]);
                 break;
-            case 0x12: ShowFrame(s, a.Length > 0 ? (ushort)a[0] : 0xFFFF); break;
+            case 0x12: ShowFrame(s, (ushort)a[0]); break;
             case 1 or 2 or 5 or 9 or 0xA: ReplacePath(s, action, a); break;
             case 0x16: // takes the place of the path like the steps above, but waits for its turn
                 (s.Path, s.Step, s.ResumesAfterScript, s.EndLoops) = (Build(action, a) ?? [], -1, false, false);

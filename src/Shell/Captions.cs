@@ -1,8 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
 using ArcadeAmerica.Engine;
 using ArcadeAmerica.Formats;
+using ArcadeAmerica.Hd;
 
 namespace ArcadeAmerica.Shell;
 
@@ -25,7 +28,9 @@ public sealed class ClipLines
     {
         var lines = new ClipLines();
         if (!File.Exists(path)) return lines;
-        foreach (var raw in File.ReadAllLines(path))
+        // The maker may be adding a line, or the player's editor may hold the file: neither is disturbed
+        using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        while (reader.ReadLine() is { } raw)
         {
             string line = raw.Trim();
             if (line.Length == 0 || line.StartsWith('#')) continue;
@@ -47,6 +52,24 @@ public sealed class ClipLines
     /// <summary>The line for a clip; empty when the player wants the speaker's name alone; null when there is none.</summary>
     public string? Of(string file, int clip) => Of(file, clip, 0);
 
+    /// <summary>The lines, or null when the file cannot be read at this moment.</summary>
+    public static ClipLines? TryRead(string path)
+    {
+        try { return Read(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>For adding lines. An editor or a program that was ended may have left the last line without an end; a new one must not join it.</summary>
+    static StreamWriter Adding(string path)
+    {
+        bool open = false;
+        if (File.Exists(path))
+            using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                if (f.Length > 0) { f.Seek(-1, SeekOrigin.End); open = f.ReadByte() != '\n'; }
+        var writer = new StreamWriter(path, append: true);
+        if (open) writer.WriteLine();
+        return writer;
+    }
+
     /// <summary>The line for a moment of a clip, in milliseconds from its start: the last timed line begun by then, else the clip's line.</summary>
     public string? Of(string file, int clip, double at)
     {
@@ -67,7 +90,7 @@ public sealed class ClipLines
     public static void Append(string path, string file, int clip, string text)
     {
         bool fresh = !File.Exists(path);
-        using var writer = new StreamWriter(path, append: true);
+        using var writer = Adding(path);
         if (fresh)
         {
             writer.WriteLine("# The words of the game's speech, made on this computer with a speech-to-text program (Engine options, Sound, Captions).");
@@ -82,7 +105,7 @@ public sealed class ClipLines
     {
         if (parts.Count <= 1) { Append(path, file, clip, parts.Count == 0 ? "" : parts[0].Text); return; }
         Append(path, file, clip, parts[0].Text);
-        using var writer = new StreamWriter(path, append: true);
+        using var writer = Adding(path);
         foreach (var part in parts.Skip(1))
             writer.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{Key(file)} {clip}@{part.Seconds:0.0}: {part.Text.ReplaceLineEndings(" ").Trim()}"));
     }
@@ -106,12 +129,15 @@ public sealed record Said(double Seconds, string Text);
 /// </summary>
 public sealed class SpeechWatch(IAudioOutput inner, Func<string> file, Func<long> clock) : IAudioOutput
 {
-    /// <summary>Clips this long or longer may hold talk though the engine does not count them as speech (Hypothesis: scenes, M6).</summary>
+    /// <summary>A shorter clip that the engine does not count as speech is a noise more often than not.</summary>
     public const double LongClip = 2000;
+    /// <summary>Clips this long or longer may hold talk though the engine does not count them as speech: scenes, but also a
+    /// figure's short calls. Of the 198 clips between this and two seconds some 25 hold words (M8, all heard by Whisper's large model).</summary>
+    public const double ShortestClip = 250;
     volatile Spoken[] _playing = [];
 
-    /// <summary>A clip whose words may be captioned: speech, or a long clip.</summary>
-    public static bool MayHoldWords(SoundClip clip) => clip.IsSpeech || clip.Milliseconds >= LongClip;
+    /// <summary>A clip whose words may be captioned: speech, or any other that is not too short for a word.</summary>
+    public static bool MayHoldWords(SoundClip clip) => clip.IsSpeech || clip.Milliseconds >= ShortestClip;
 
     /// <summary>The newest speech playing now, if any.</summary>
     public Spoken? Now => Playing.LastOrDefault(s => s.IsSpeech);
@@ -147,7 +173,8 @@ public interface ITranscriber
     string? Transcribe(short[] samples, int rate);
 
     /// <summary>The words in parts, each with the second it begins at; by default one part.</summary>
-    IReadOnlyList<Said> Parts(short[] samples, int rate) => Transcribe(samples, rate) is { Length: > 0 } text ? [new Said(0, text)] : [];
+    /// <param name="doubt">The clip may be a noise without words: only words that were surely heard count.</param>
+    IReadOnlyList<Said> Parts(short[] samples, int rate, bool doubt = false, CancellationToken stop = default) => Transcribe(samples, rate) is { Length: > 0 } text ? [new Said(0, text)] : [];
 }
 
 /// <summary>
@@ -188,17 +215,20 @@ public sealed class WhisperCpp(string program, string model) : ITranscriber
 
     /// <summary>Clips at least this long are captioned in timed parts.</summary>
     const double PartsFrom = 8;
+    /// <summary>In short clips Whisper writes words also for a thud or a scream. They count only when it is sure enough of them and they are not what it is known to make up.</summary>
+    const double SureEnough = 0.45;
+    static readonly string[] MadeUp = ["you", "thank you", "thanks for watching", "bye", "bye bye", "subscribe", "music", "what's", "we'll be right back", "we'll see you next time", "i'll see you next time", "see you next time"];
 
     public string? Transcribe(short[] samples, int rate) => Parts(samples, rate) is { Count: > 0 } parts ? string.Join(" ", parts.Select(p => p.Text)) : null;
 
-    public IReadOnlyList<Said> Parts(short[] samples, int rate)
+    public IReadOnlyList<Said> Parts(short[] samples, int rate, bool doubt = false, CancellationToken stop = default)
     {
-        var parts = Run(samples, rate);
+        var parts = Run(samples, rate, doubt, stop);
         if (parts.Count <= 1 || samples.Length < PartsFrom * rate) return parts.Count == 0 ? [] : [new Said(0, string.Join(" ", parts.Select(p => p.Text)))];
         return parts;
     }
 
-    List<Said> Run(short[] samples, int rate)
+    List<Said> Run(short[] samples, int rate, bool doubt, CancellationToken stop)
     {
         string folder = Directory.CreateTempSubdirectory("aa-speech").FullName;
         try
@@ -206,17 +236,51 @@ public sealed class WhisperCpp(string program, string model) : ITranscriber
             string wave = Path.Combine(folder, "clip.wav"), output = Path.Combine(folder, "clip");
             WriteWave(wave, Resample(samples, rate, Rate), Rate);
             var start = new ProcessStartInfo(program) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var a in new[] { "-m", model, "-f", wave, "-ocsv", "-of", output, "-l", "en" }) start.ArgumentList.Add(a);
-            using var process = Process.Start(start)!;
+            foreach (var a in new[] { "-m", model, "-f", wave, doubt ? "-ojf" : "-ocsv", "-of", output, "-l", "en" }) start.ArgumentList.Add(a);
+            using var process = HelperProgram.Start(start);
             process.OutputDataReceived += (_, _) => { };
             process.ErrorDataReceived += (_, _) => { };
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            if (!process.WaitForExit(Most)) { process.Kill(entireProcessTree: true); return []; }
+            try { process.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } // the play comes first
+            var since = Stopwatch.StartNew();
+            try
+            {
+                while (!process.WaitForExit(100))
+                {
+                    stop.ThrowIfCancellationRequested();
+                    if (since.Elapsed > Most) return [];
+                }
+            }
+            finally { if (!process.HasExited) try { process.Kill(entireProcessTree: true); process.WaitForExit(5000); } catch (InvalidOperationException) { } }
+            if (doubt) return File.Exists(output + ".json") && Sure(File.ReadAllBytes(output + ".json")) is { } words ? [new Said(0, words)] : [];
             return File.Exists(output + ".csv") ? ReadCsv(File.ReadAllLines(output + ".csv")) : [];
         }
-        finally { try { Directory.Delete(folder, recursive: true); } catch (IOException) { } }
+        finally { try { Directory.Delete(folder, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
     }
+
+    /// <summary>The words of whisper.cpp's full json, if it is sure enough of them (the mean probability of the pieces with letters); else null.</summary>
+    public static string? Sure(byte[] json)
+    {
+        try
+        {
+            using var all = JsonDocument.Parse(json);
+            var words = new List<string>();
+            var sure = new List<double>();
+            foreach (var part in all.RootElement.GetProperty("transcription").EnumerateArray())
+            {
+                string text = part.GetProperty("text").GetString()!.Trim();
+                if (!ClipLines.HasWords(text) || MadeUp.Contains(string.Join(' ', text.ToLowerInvariant().Split(Around, StringSplitOptions.RemoveEmptyEntries)))) continue;
+                words.Add(text.TrimStart('-', ' '));
+                foreach (var token in part.GetProperty("tokens").EnumerateArray())
+                    if (token.GetProperty("text").GetString() is { } t && !t.StartsWith("[_") && t.Any(char.IsLetter)) sure.Add(token.GetProperty("p").GetDouble());
+            }
+            return sure.Count > 0 && sure.Average() >= SureEnough ? string.Join(" ", words) : null;
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; } // cut off, or a piece of a letter
+    }
+
+    static readonly char[] Around = [' ', '.', ',', '!', '?', '-'];
 
     /// <summary>whisper.cpp's csv: a heading, then start and end in milliseconds and the words in quotes.</summary>
     public static List<Said> ReadCsv(IEnumerable<string> lines)
@@ -265,7 +329,7 @@ public sealed class WhisperCpp(string program, string model) : ITranscriber
 public sealed class CaptionMaker(Func<string, GameFile> open, IReadOnlyList<string> files, string captionsPath, Func<ITranscriber?> transcriber)
 {
     Thread? _thread;
-    volatile bool _stop;
+    CancellationTokenSource _stop = new();
 
     public int Done { get; private set; }
     public int All { get; private set; }
@@ -273,6 +337,7 @@ public sealed class CaptionMaker(Func<string, GameFile> open, IReadOnlyList<stri
     /// <summary>Below normal in the game, so that making captions does not take time from the play.</summary>
     public ThreadPriority Priority { get; init; } = ThreadPriority.BelowNormal;
     public string? Problem { get; private set; }
+    const string Stopped = "Making captions stopped; it goes on where it stopped next time.";
     /// <summary>Called on the maker's thread when it ends, with what to tell the player.</summary>
     public Action<string>? Ended { get; set; }
 
@@ -293,32 +358,45 @@ public sealed class CaptionMaker(Func<string, GameFile> open, IReadOnlyList<stri
         if (IsMaking) return false;
         var t = transcriber();
         if (t == null) { Problem = "Whisper was not found."; return false; }
-        (_stop, Problem, Done, All) = (false, null, 0, 0);
-        _thread = new Thread(() => Make(t)) { IsBackground = true, Name = "captions", Priority = Priority };
+        (_stop, Problem, Done, All) = (new CancellationTokenSource(), null, 0, 0);
+        var stop = _stop.Token;
+        _thread = new Thread(() => Make(t, stop)) { IsBackground = true, Name = "captions", Priority = Priority };
         _thread.Start();
         return true;
     }
 
-    public void Stop() { _stop = true; _thread?.Join(); }
+    /// <summary>Ends the making at once, also in the middle of a clip: that one gets no line and is made again next time.</summary>
+    public void Stop()
+    {
+        const int Patience = 10_000;
+        _stop.Cancel();
+        _thread?.Join(Patience);
+    }
 
-    void Make(ITranscriber t)
+    void Make(ITranscriber t, CancellationToken stop)
     {
         try
         {
             var have = ClipLines.Read(captionsPath);
             var clips = ClipsOf(open, files).ToList();
+            var heard = new Dictionary<string, IReadOnlyList<Said>>(); // most calls and effects are in many files: each is heard once
             All = clips.Count;
             Done = clips.Count(c => have.Has(c.File, c.Clip));
             foreach (var (name, clip) in clips)
             {
-                if (_stop) break;
+                if (stop.IsCancellationRequested) break;
                 if (have.Has(name, clip)) continue;
                 var sound = open(name).ReadSound(clip);
-                ClipLines.Append(captionsPath, name, clip, t.Parts(sound.Decode(), sound.SampleRate));
+                var samples = sound.Decode();
+                bool doubt = !sound.IsSpeech && sound.Milliseconds < SpeechWatch.LongClip; // the same clip can be marked in one file and not in another
+                string same = Convert.ToHexString(SHA256.HashData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(samples.AsSpan()))) + doubt;
+                if (!heard.TryGetValue(same, out var parts)) heard[same] = parts = t.Parts(samples, sound.SampleRate, doubt, stop);
+                ClipLines.Append(captionsPath, name, clip, parts);
                 Done++;
             }
-            Ended?.Invoke(_stop ? "Making captions stopped; it goes on where it stopped next time." : $"Captions are made: {Done} clips.");
+            Ended?.Invoke(stop.IsCancellationRequested ? Stopped : $"Captions are made: {Done} clips.");
         }
+        catch (OperationCanceledException) { Ended?.Invoke(Stopped); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             Problem = e.Message;
@@ -336,9 +414,9 @@ public sealed class Captioning(SpeechWatch watch, ClipLines speakers, string wor
 {
     public const string SpeakersFile = "speakers.txt", WordsFile = "captions.txt";
     const long LookEvery = 2000;
-    ClipLines _words = ClipLines.Read(wordsPath);
-    DateTime _wordsOf = File.Exists(wordsPath) ? File.GetLastWriteTimeUtc(wordsPath) : default;
-    long _lookedAt;
+    ClipLines _words = new();
+    DateTime _wordsOf;
+    long _lookedAt = -LookEvery;
 
     public string WordsPath => wordsPath;
     /// <summary>How many clips have a line of words.</summary>
@@ -350,9 +428,9 @@ public sealed class Captioning(SpeechWatch watch, ClipLines speakers, string wor
         var playing = watch.Playing;
         if (playing.Count == 0) return null;
         Fresh(now);
-        for (int i = playing.Count - 1; i >= 0; i--)
+        // The newest first, and speech before the calls and noises that play at the same time
+        foreach (var spoken in playing.Reverse().OrderBy(s => !s.IsSpeech))
         {
-            var spoken = playing[i];
             string? who = speakers.Of(spoken.File, spoken.Clip), words = _words.Of(spoken.File, spoken.Clip, now - spoken.Since);
             if (ClipLines.HasWords(words)) return Line(who, words);
             if (spoken.IsSpeech && (who != null || string.IsNullOrEmpty(words))) return Line(who, words);
@@ -360,9 +438,11 @@ public sealed class Captioning(SpeechWatch watch, ClipLines speakers, string wor
         return null;
     }
 
-    public static string Line(string? speaker, string? words) => (speaker ?? "Someone speaks", words) switch
+    /// <summary>Words without a name stand alone; "Someone speaks" only tells that there is speech at all.</summary>
+    public static string Line(string? speaker, string? words) => (speaker, words) switch
     {
-        (var who, null or "") => $"[{who}]",
+        (var who, null or "") => $"[{who ?? "Someone speaks"}]",
+        (null, var said) => said,
         (var who, var said) => $"{who}: {said}",
     };
 
@@ -371,6 +451,6 @@ public sealed class Captioning(SpeechWatch watch, ClipLines speakers, string wor
         if (now - _lookedAt < LookEvery) return;
         _lookedAt = now;
         var at = File.Exists(wordsPath) ? File.GetLastWriteTimeUtc(wordsPath) : default;
-        if (at != _wordsOf) (_words, _wordsOf) = (ClipLines.Read(wordsPath), at);
+        if (at != _wordsOf && ClipLines.TryRead(wordsPath) is { } words) (_words, _wordsOf) = (words, at); // else at the next look
     }
 }

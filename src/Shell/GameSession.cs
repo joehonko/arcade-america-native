@@ -36,6 +36,8 @@ public sealed class GameSession(Func<Machine> create, Func<string, GameFile> ope
     public bool HasEnded { get; private set; }
     public Exception? Error { get; private set; }
     public bool IsHeld => _held;
+    /// <summary>The file of the game that is playing; empty before the first one. Not that of a saved game that could not be used.</summary>
+    public string FileName => _machine is { } m && m.Scripts.HasFile ? m.File.Name : "";
     /// <summary>The pictures show figures on their way from one place to the next. The game itself does not know of it.</summary>
     public bool SmoothMovement { get => _smooth; set => _smooth = value; }
     volatile bool _smooth;

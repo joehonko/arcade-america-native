@@ -202,7 +202,7 @@ when room 11 => end
 secret: A hole in the top middle screen leads to a bonus game of falling cows. Cross it to the portal on the right.
 
 [ARCOKL1] Oklahoma bonus
-when => file ARCOKL
+when => file ARCOKL via 7
   nudge: Watch out for what falls from the sky!
   place: The portal is on the right.
   action: Dodge the falling cows and get to the portal on the right.
@@ -373,7 +373,7 @@ when room 5 => end
 when => file ARCNEW via 1,4
   nudge: A giant ape! Show it who's boss.
   place: Shoot it many times. Try not to be hit while you're down to your last health point.
-  action: Shoot the ape fifteen times. Arrive with at least three health, or the piece is lost.
+  action: Shoot the ape fifteen times (ten on easy, twenty-five on hard). Arrive with at least three health, or the piece is lost.
 
 [ARCWOO] Woodstock
 ending: The good ending: arrive with all ten pieces before 1 pm.

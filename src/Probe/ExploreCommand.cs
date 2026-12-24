@@ -4,8 +4,8 @@ using ArcadeAmerica.Platform;
 namespace ArcadeAmerica.Probe;
 
 /// <summary>
-/// aaprobe explore ARCADE-folder outdir file.bin seconds [goal=condition,condition] [out=keys file] [start=keys file] [vars=n,n] [rooms=n,n: only there] [difficulty=0] [ammo=n] [set=n:value,n:value] [hints=platform:x:pulls,..] [keep=lives not to be lost] [tag=text] [seed=n] [luck=n: another search]
-/// A condition is room:n, piece:n, file:NAME, health:n (at least), lives:n (at least) or gN:value. With a goal the keys that lead to it are
+/// aaprobe explore ARCADE-folder outdir file.bin seconds [goal=condition,condition] [out=keys file] [start=keys file] [vars=n,n] [rooms=n,n: only there] [difficulty=0] [ammo=n] [set=n:value,n:value] [fades] [ini=settings] [hints=platform:x:pulls,..] [keep=lives not to be lost] [tag=text] [seed=n] [luck=n: another search]
+/// A condition is room:n, piece:n, file:NAME, health:n (at least), lives:n (at least), lost:n (lives at most) or gN:value. With a goal the keys that lead to it are
 /// written to "out", those of "start" first; without one, the first way to every room to "file-room-piece.keys".
 /// A keys file holds "file NAME", "set variable value" and "time key 1|0" (1 = down); lines with # are notes.
 ///
@@ -28,6 +28,7 @@ static class ExploreCommand
             "ammo" => n => n.Ammunition >= int.Parse(value),
             "end" => n => n.Ended,
             "lives" => n => n.Lives >= int.Parse(value),
+            "lost" => n => n.Lives <= int.Parse(value), // to find out how a life can be lost somewhere (with keep= and rooms=)
             _ when name[0] == 'b' => n => n.Values.TryGetValue(int.Parse(name[1..]), out int v) && (v & int.Parse(value)) == int.Parse(value), // these bits are set
             _ when name[0] == 'g' => n => n.Values.TryGetValue(int.Parse(name[1..]), out int v) && v == int.Parse(value),
             _ => throw new FormatException(text),
@@ -52,6 +53,8 @@ static class ExploreCommand
             Ammunition = int.Parse(Option("ammo") ?? "10"),
             Luck = int.Parse(Option("luck") ?? "1"),
             Seed = uint.Parse(Option("seed") ?? "1"),
+            Fades = options.Contains("fades"),
+            Saved = Option("ini") is { } ini ? Remake.ReadSettings(ini) : [],
         };
         var set = List("set").Select(p => p.Split(':').Select(int.Parse).ToArray()).ToArray();
         string[]? keys = Option("start") is { } s ? File.ReadAllLines(s) : null;
@@ -126,11 +129,16 @@ static class ExploreCommand
         return good ? 0 : 1;
     }
 
-    public static int Travel(string folder, string from, string to, string next)
+    public static int Travel(string folder, string from, string to, string next, string? settings)
     {
         var game = GameFolder.Find(folder) ?? throw new DirectoryNotFoundException(folder);
+        return Travel(new Explorer(game.Open) { Saved = settings == null ? [] : Remake.ReadSettings(settings) }, from, to, next);
+    }
+
+    public static int Travel(Explorer explorer, string from, string to, string next)
+    {
         string[] keys = [.. File.ReadAllLines(from).Where(k => k[0] != '#')];
-        var m = new Explorer(game.Open).New();
+        var m = explorer.New();
         m.Start(keys.First(k => k.StartsWith("file "))[5..]);
         KeysFile.Replay(m, keys);
         var pressed = new List<(uint, int, bool)>();
@@ -138,7 +146,7 @@ static class ExploreCommand
         uint until = m.Now + 900_000;
         while (m.Now < until && !(m.File.Name.Equals(next, StringComparison.OrdinalIgnoreCase) && Explorer.Controls(m)))
         {
-            void Press(int key, uint milliseconds) { pressed.Add((m.Now, key, true)); m.Send(new InputEvent(InputKind.KeyDown, key)); m.RunFor(milliseconds); pressed.Add((m.Now, key, false)); m.Send(new InputEvent(InputKind.KeyUp, key)); }
+            void Press(int key, uint milliseconds) { pressed.Add((m.Now, key, true)); m.Press(key, true); m.RunFor(milliseconds); pressed.Add((m.Now, key, false)); m.Press(key, false); }
             if (m.File.Name != at) Console.WriteLine($"{m.Now} ms: {at} -> {at = m.File.Name}");
             if (!m.File.Name.Equals(next, StringComparison.OrdinalIgnoreCase)) Press(m.File.Name.Equals("ARCMAP.BIN", StringComparison.OrdinalIgnoreCase) ? 39 : 13, 80);
             m.RunFor(1900);

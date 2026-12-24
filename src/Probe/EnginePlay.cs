@@ -36,7 +36,8 @@ static class EnginePlay
         HdArt? art = null;
         uint start = m.Now;
         sounds.Time = () => m.Now - start;
-        m.Start(file);
+        // AA_FADES: begins as in a comparison with the original, for runs that were found with "fades"
+        if (Environment.GetEnvironmentVariable("AA_FADES") != null) { m.FadesWithoutPalette = true; Explorer.StartAsleep(m, file); } else m.Start(file);
         for (string? line; (line = Console.ReadLine()) != null;)
         {
             var a = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -125,6 +126,11 @@ static class EnginePlay
                     Console.WriteLine($"  player {m.Data.GetGlobal(lay.X)},{m.Data.GetGlobal(lay.Y)} on {m.Data.GetGlobal(lay.StandsOn)} state {m.Data.GetGlobal(lay.State)}");
                     break;
                 case "cursor": Console.WriteLine($"{m.Now - 1000} ms: cursor {m.Cursor}"); break;
+                case "scripts": // plays n ms and names every script as it begins, with those that called it
+                    m.Scripts.Entered = script => Console.WriteLine($"{m.Now - start} ms: script {script} from {string.Join("<", m.Scripts.Running)}{(m.Layer.IsRunning ? " in the pass over the sprites" : "")}");
+                    m.RunFor((uint)N(1));
+                    m.Scripts.Entered = null;
+                    break;
                 case "watch": // prints variables each time one of them changes
                     for (int i = 0, end = N(1); i < end; i++)
                     {
