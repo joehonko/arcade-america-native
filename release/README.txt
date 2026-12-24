@@ -1,4 +1,4 @@
-Arcade America Native 0.8.0: the player's guide
+Arcade America Native 1.0.0: the player's guide
 ==============================================
 
 This program plays your own copy of Arcade America (7th Level, 1996) on
@@ -138,7 +138,7 @@ captions.txt next to settings.ini; they are never downloaded or shared.
 - The passwords after Oklahoma, the Alamo, Mardi Gras and Miami are refused
   when Oklahoma's piece was found. That is a fault of the original, kept as
   it is; a saved game (F10 > Save) goes on from there.
-- A full play-through by a person is still to come.
+- Real joysticks have not been tried; gamepads have.
 - Windows only.
 Problems are written to settings.log next to settings.ini.
 

@@ -15,7 +15,7 @@ its owners' (see Legal).
 
 | Part | State |
 |---|---|
-| Game | The whole game: every location, the hidden bonuses, the map, passwords, saves and the three endings, by running the original scripts; the tests play it through to the good ending |
+| Game | The whole game: every location, the hidden bonuses, the map, passwords, saves and the three endings, by running the original scripts; the tests play it through to the good ending, and it was played through by hand for 1.0 |
 | Faithfulness | Compared with the original running under otvdm, millisecond by millisecond: script variables, sprites and pictures, in every location; with every option off the picture is pinned by a test |
 | Modern basics | Any window size and full screen, Xbox-style gamepads, rebindable keys and buttons, save anywhere (F5/F9, eight slots), the original's saves brought in |
 | HD art | Pictures at twice the size, made on your computer from your files by waifu2x; smooth movement between the original's steps |

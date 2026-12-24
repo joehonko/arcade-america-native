@@ -1,6 +1,15 @@
 Arcade America engine: changes
 ==============================
 
+1.0.0 (2026-12-24): the whole game
+- The whole game has now been played through by a person too, and feels
+  right. With that every milestone of the roadmap is done: all locations,
+  the hidden bonuses, the map, passwords, saves and the three endings.
+- The game itself plays as in 0.8.0; saves and settings go on working.
+- Still open: most speakers in the captions have no name yet, real
+  joysticks (not gamepads) have not been tried, only the 1996 Windows CD is
+  known, and the program is not signed, so Windows may warn about it.
+
 0.8.0 (2026-12-24)
 - Now checked side by side with the original, moment by moment: every
   room, the map and the endings. Nineteen small differences are gone,

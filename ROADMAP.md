@@ -1,6 +1,6 @@
 # Native engine for Arcade America: roadmap
 
-Status: **Proposed**, 2026-12-12, revised after a second review. M1 is done: M1a, M1b and M1c passed. M2 is done: the user looked and listened on 2026-12-13. M4 is done: the user accepted it on 2026-12-14. M4b is done: the user accepted the look and the movement on 2026-12-14. M6 is done: the user accepted it on 2026-12-20. M7 is done: the user accepted it on 2026-12-20; the project is public as `arcade-america-native`. M8 is done (2026-12-24) and released as 0.8.0.
+Status: **done**, version 1.0.0 (2026-12-24). Proposed on 2026-12-12, revised after a second review. M1 is done: M1a, M1b and M1c passed. M2 is done: the user looked and listened on 2026-12-13. M4 is done: the user accepted it on 2026-12-14. M4b is done: the user accepted the look and the movement on 2026-12-14. M5 is done: the user played the game through and accepted it on 2026-12-24. M6 is done: the user accepted it on 2026-12-20. M7 is done: the user accepted it on 2026-12-20; the project is public as `arcade-america-native`. M8 is done (2026-12-24) and released as 0.8.0.
 
 ## Goal
 
@@ -221,7 +221,14 @@ Proof
 
 **Done when:** the game can be completed from new game to ending, with no unknown operations logged.
 
-*State: **in progress** (begun 2026-12-14).*
+*State: **done** (2026-12-14 to 2026-12-24). Accepted by the user on 2026-12-24 after playing the game through: "I played the game and it feels right".*
+
+**Still open after M5** (most of what M5 left open was settled in M8, see "M8. Open items", Results):
+- Operation 0x48 needs a real joystick to be Verified (M8, item 7).
+- Captions: who speaks in most clips needs a person who knows the voices (M8, item 9).
+- Code signing (M7; not in M8).
+- What only an ear or a hand can judge: the feel of sound and controls beyond the user's play-through.
+- Smaller notes below still marked as not checked or Hypothesis, none of them affecting play: what exactly is pulled for Mardi Gras' piece, what more than three hits do in Alamo room 3 (g27), and why the original takes 760 to 876 ms to start again after a fall where the engine takes 736.
 
 **Order** (read from the scripts: ARCMAP 6275 opens the files, 6254 counts on by one; the scripts' own title texts agree)
 
@@ -348,7 +355,7 @@ The simple switches (countdown, lives, ammo) may be pulled forward to just after
 **Plan** (2026-12-20)
 - *What the player gets:* one zip, `ArcadeAmerica-<version>-win-x64.zip`: the program as a single self-contained file (no .NET to install; no .pdb, so no paths of this computer), our `tips.txt` and `speakers.txt`, `README.txt` (the player's guide), `CHANGELOG.txt` and `THIRD-PARTY-NOTICES.txt`. Nothing of the game, no waifu2x, no Whisper.
 - *No installer (recommendation):* the program needs no admin rights, no registry and no shortcut; unzipping is the install and deleting the folder (and `%LOCALAPPDATA%\ArcadeAmericaEngine`) the uninstall. An installer would not remove Windows' SmartScreen warning; only code signing does. Worth looking at again only if the project goes public (winget or Scoop entry, or Inno Setup).
-- *Version:* 0.7.0, set once in `Directory.Build.props`; pre-1.0 while M5's play-through by the user is open.
+- *Version:* 0.7.0, set once in `Directory.Build.props`; pre-1.0 while M5's play-through by the user was open; 1.0.0 since 2026-12-24.
 - Step 1, this plan. Step 2, version check: `src/Platform/GameVersion.cs` holds the size and SHA-256 of the 20 files the engine reads (17 `.BIN` needed; `ARCADE.EXE` and the two fonts optional), measured on the user's copy. Step 3, first start: `--game`, then the folder chosen before, then an `ARCADE` folder near the program, then Windows' folder dialog; the folder may be `ARCADE` itself, the CD or an unpacked ISO; plain messages for missing files and for a different version; the choice is remembered; `--choose-game` asks again. Step 4, `src/Release`: one command makes the zip and checks it; the check can be run again on any zip. Step 5, the guide, changelog and notices. Step 6, the zip started from a fresh folder, the check on the final zip, this roadmap marked, pushed.
 
 **What was built** (2026-12-20)
@@ -438,3 +445,4 @@ Shipping redrawn or upscaled copies of the original art (M4b makes them on the p
 1. **Public name.** Decided by the user on 2026-12-20: `arcade-america-native`, "Arcade America Native" (the working repository stays private).
 2. **Going public.** Decided by the user on 2026-12-20: yes, after M7 (see 3).
 3. **A release (M7).** Decided by the user on 2026-12-20: public, as a separate repository `joehonko/arcade-america-native` with a fresh history (like the user's `axelay-native` and `yonoid-native`; this private repository keeps the working history), MIT licence, first release v0.7.0 built by `.github/workflows/release.yml`. No installer. Code signing: wanted; the free route is SignPath Foundation, which the user applies for (see M7).
+4. **Version 1.0.** Decided by the user on 2026-12-24, after playing the game through (M5): released as 1.0.0.
