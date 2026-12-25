@@ -112,14 +112,30 @@ public sealed class GameFile
     public bool KeepsPictures { get; init; }
     readonly ConcurrentDictionary<int, Bitmap8> _pictures = new();
     public Bitmap8 ReadBitmap(int id) => KeepsPictures ? _pictures.GetOrAdd(id, Read) : Read(id);
-    Bitmap8 Read(int id) { var r = Find(id, ResourceType.Bitmap); return Bitmap8.Read(_data.AsMemory(r.Offset, r.Size)); }
-    public MusicTrack ReadMusic(int id) => MusicTrack.Read(Bytes(Find(id, ResourceType.Music)));
-    public GamePalette ReadPalette(int id) => GamePalette.Read(Bytes(Find(id, ResourceType.Palette)));
-    public SoundClip ReadSound(int id) => SoundClip.Read(Bytes(Find(id, ResourceType.Sound)));
-    public SpriteDefinition ReadSprite(int id) => SpriteDefinition.Read(Bytes(Find(id, ResourceType.Sprite)));
-    public PlacedImage ReadPlacedImage(int id) => PlacedImage.Read(Bytes(Find(id, ResourceType.PlacedImage)));
-    public TextItem ReadText(int id) => TextItem.Read(Bytes(Find(id, ResourceType.Text)));
-    public IReadOnlyList<PathStep> ReadPath(int id) => PathStep.ReadAll(Bytes(Find(id, ResourceType.Path)));
-    public IReadOnlyList<Instruction> ReadScript(int id) => Instruction.ReadAll(Bytes(Find(id, ResourceType.Script)));
-    public IReadOnlyList<Instruction> ReadOperationList(int id) => Instruction.ReadAll(Bytes(Find(id, ResourceType.OperationList)));
+    Bitmap8 Read(int id)
+    {
+        var r = Find(id, ResourceType.Bitmap);
+        try { return Bitmap8.Read(_data.AsMemory(r.Offset, r.Size)); } catch (Exception e) when (IsDamage(e)) { throw Damaged(id, e); }
+    }
+    public MusicTrack ReadMusic(int id) => Read(id, ResourceType.Music, MusicTrack.Read);
+    public GamePalette ReadPalette(int id) => Read(id, ResourceType.Palette, GamePalette.Read);
+    public SoundClip ReadSound(int id) => Read(id, ResourceType.Sound, SoundClip.Read);
+    public SpriteDefinition ReadSprite(int id) => Read(id, ResourceType.Sprite, SpriteDefinition.Read);
+    public PlacedImage ReadPlacedImage(int id) => Read(id, ResourceType.PlacedImage, PlacedImage.Read);
+    public TextItem ReadText(int id) => Read(id, ResourceType.Text, TextItem.Read);
+    public IReadOnlyList<PathStep> ReadPath(int id) => Read(id, ResourceType.Path, PathStep.ReadAll);
+    public IReadOnlyList<Instruction> ReadScript(int id) => Read(id, ResourceType.Script, Instruction.ReadAll);
+    public IReadOnlyList<Instruction> ReadOperationList(int id) => Read(id, ResourceType.OperationList, Instruction.ReadAll);
+
+    delegate T Reader<T>(ReadOnlySpan<byte> data);
+
+    T Read<T>(int id, ResourceType type, Reader<T> read)
+    {
+        var r = Find(id, type);
+        try { return read(Bytes(r)); } catch (Exception e) when (IsDamage(e)) { throw Damaged(id, e); }
+    }
+
+    /// <summary>What reading past the end of cut off or changed data looks like. Whoever reads a file expects one kind of error for a file that is wrong.</summary>
+    static bool IsDamage(Exception e) => e is ArgumentException or IndexOutOfRangeException or OverflowException;
+    InvalidDataException Damaged(int id, Exception e) => new($"{Name}: resource {id} is damaged", e);
 }

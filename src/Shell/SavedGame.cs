@@ -136,9 +136,11 @@ public sealed record SavedGame(DateTime SavedAt, string Place, IReadOnlyList<(st
             var files = new List<(string, string)>();
             for (int i = r.ReadInt32(); i > 0; i--) files.Add((r.ReadString(), r.ReadString()));
             int width = r.ReadInt32(), height = r.ReadInt32();
-            return new SavedGame(savedAt, place, files, new SmallPicture(width, height, ReadCompressed(r)), ReadCompressed(r));
+            byte[] rgb = ReadCompressed(r);
+            if (width <= 0 || height <= 0 || rgb.Length != 3L * width * height) throw new InvalidDataException();
+            return new SavedGame(savedAt, place, files, new SmallPicture(width, height, rgb), ReadCompressed(r));
         }
-        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException) { throw new SaveProblemException(Damaged); }
+        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or FormatException) { throw new SaveProblemException(Damaged); }
     }
 }
 

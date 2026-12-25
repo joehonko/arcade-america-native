@@ -139,12 +139,15 @@ public sealed partial class Machine
         return true;
     }
 
+    /// <summary>Only the mark at the end goes: the player may type the same character (E37C, E1CA).</summary>
+    static string WithoutMark(string text) => text.EndsWith(TypingMark) ? text[..^1] : text;
+
     void TypeCharacter(char c)
     {
         const char Escape = '\x1B', Enter = '\r', Backspace = '\b';
         if (_textInput == 0) return;
         var t = Text(_textInput);
-        string typed = t.Text.TrimEnd(TypingMark);
+        string typed = WithoutMark(t.Text);
         if (c is Escape or Enter) EndTyping(cancel: c == Escape);
         else if (c == Backspace) { if (typed.Length > 0) SetText(t, typed[..^1] + TypingMark); }
         else if (c >= ' ' && c != '@' && typed.Length < _typedLength && (!_typedDigits || char.IsAsciiDigit(c))) SetText(t, typed + c + TypingMark);

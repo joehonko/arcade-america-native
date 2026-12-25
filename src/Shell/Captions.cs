@@ -134,7 +134,11 @@ public sealed class SpeechWatch(IAudioOutput inner, Func<string> file, Func<long
     /// <summary>Clips this long or longer may hold talk though the engine does not count them as speech: scenes, but also a
     /// figure's short calls. Of the 198 clips between this and two seconds some 25 hold words (M8, all heard by Whisper's large model).</summary>
     public const double ShortestClip = 250;
-    volatile Spoken[] _playing = [];
+    readonly object _lock = new();
+    // Times in here leave out the time in which the sound stood still, so that a caption goes on with its clip after a pause
+    Spoken[] _playing = [];
+    bool _paused, _held;
+    long _stoppedAt, _stopped;
 
     /// <summary>A clip whose words may be captioned: speech, or any other that is not too short for a word.</summary>
     public static bool MayHoldWords(SoundClip clip) => clip.IsSpeech || clip.Milliseconds >= ShortestClip;
@@ -143,26 +147,60 @@ public sealed class SpeechWatch(IAudioOutput inner, Func<string> file, Func<long
     public Spoken? Now => Playing.LastOrDefault(s => s.IsSpeech);
 
     /// <summary>Everything playing now that may hold words, oldest first.</summary>
-    public IReadOnlyList<Spoken> Playing { get { long now = clock(); return [.. _playing.Where(s => now < s.Until)]; } }
+    public IReadOnlyList<Spoken> Playing
+    {
+        get
+        {
+            lock (_lock)
+            {
+                long still = StoodStill(), now = clock() - still;
+                return [.. _playing.Where(s => now < s.Until).Select(s => still == 0 ? s : s with { Until = s.Until + still, Since = s.Since + still })];
+            }
+        }
+    }
+
+    /// <summary>How long the sound has stood still altogether, up to now.</summary>
+    long StoodStill() => _stopped + (_paused || _held ? clock() - _stoppedAt : 0);
+
+    /// <summary>The game's pause comes from its own thread and the menu's from the window's.</summary>
+    void Stop(ref bool why, bool on)
+    {
+        lock (_lock)
+        {
+            bool before = _paused || _held;
+            long still = StoodStill();
+            why = on;
+            bool now = _paused || _held;
+            if (before && !now) _stopped = still;
+            if (!before && now) _stoppedAt = clock();
+        }
+    }
+
+    /// <summary>The engine's menu holds the sound, whatever the game says about its own pause.</summary>
+    public void Hold(bool on) => Stop(ref _held, on);
 
     public void PlaySound(int id, SoundClip clip, int repeats, int fadeOut, double from = 0)
     {
         inner.PlaySound(id, clip, repeats, fadeOut, from);
         if (!MayHoldWords(clip)) return;
-        long now = clock();
-        var spoken = new Spoken(file(), id, now + (long)Math.Max(1500, clip.Milliseconds - from + 400), now - (long)from, clip.IsSpeech);
-        _playing = [.. _playing.Where(s => s.Clip != id && now < s.Until), spoken];
+        string name = file();
+        lock (_lock)
+        {
+            long now = clock() - StoodStill();
+            var spoken = new Spoken(name, id, now + (long)Math.Max(1500, clip.Milliseconds - from + 400), now - (long)from, clip.IsSpeech);
+            _playing = [.. _playing.Where(s => s.Clip != id && now < s.Until), spoken];
+        }
     }
 
     public void StopSound(int id)
     {
         inner.StopSound(id);
-        if (_playing.Any(s => s.Clip == id)) _playing = [.. _playing.Where(s => s.Clip != id)];
+        lock (_lock) if (_playing.Any(s => s.Clip == id)) _playing = [.. _playing.Where(s => s.Clip != id)];
     }
 
     public void PlayMusic(MusicTrack track, int repeats, double from = 0) => inner.PlayMusic(track, repeats, from);
     public void StopMusic() => inner.StopMusic();
-    public void Pause(bool on) => inner.Pause(on);
+    public void Pause(bool on) { inner.Pause(on); Stop(ref _paused, on); }
     public void SetVolume(int sound, int music) => inner.SetVolume(sound, music);
 }
 
@@ -199,7 +237,7 @@ public sealed class WhisperCpp(string program, string model) : ITranscriber
                 foreach (var place in new[] { dir.FullName, Path.Combine(dir.FullName, "art-tools") })
                 {
                     if (!Directory.Exists(place)) continue;
-                    foreach (var folder in Directory.EnumerateDirectories(place, "whisper*"))
+                    foreach (var folder in Directory.EnumerateDirectories(place, "whisper*", new EnumerationOptions { IgnoreInaccessible = true }))
                         if (InFolder(folder) is { } found) return found;
                 }
         return null;
@@ -208,8 +246,9 @@ public sealed class WhisperCpp(string program, string model) : ITranscriber
     static WhisperCpp? InFolder(string folder)
     {
         if (!Directory.Exists(folder)) return null;
-        string? program = Directory.EnumerateFiles(folder, FileName, SearchOption.AllDirectories).FirstOrDefault();
-        string? model = Directory.EnumerateFiles(folder, "ggml-*.bin", SearchOption.AllDirectories).OrderByDescending(f => new FileInfo(f).Length).FirstOrDefault();
+        var everywhere = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }; // the menu looks here: a locked folder must not end the game
+        string? program = Directory.EnumerateFiles(folder, FileName, everywhere).FirstOrDefault();
+        string? model = Directory.EnumerateFiles(folder, "ggml-*.bin", everywhere).OrderByDescending(f => new FileInfo(f).Length).FirstOrDefault();
         return program != null && model != null ? new WhisperCpp(program, model) : null;
     }
 
@@ -397,7 +436,7 @@ public sealed class CaptionMaker(Func<string, GameFile> open, IReadOnlyList<stri
             Ended?.Invoke(stop.IsCancellationRequested ? Stopped : $"Captions are made: {Done} clips.");
         }
         catch (OperationCanceledException) { Ended?.Invoke(Stopped); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.ComponentModel.Win32Exception)
         {
             Problem = e.Message;
             Ended?.Invoke("Making captions stopped: " + e.Message);

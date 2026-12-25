@@ -80,6 +80,24 @@ public class ScreenFilterTests
         Assert.Equal(255, means[^1]);
     }
 
+    /// <summary>The picture stayed black for ever when there were 480 or more in a second.</summary>
+    [Theory, InlineData(4.2), InlineData(2.0), InlineData(1.0), InlineData(0.2)]
+    public void OnAVeryFastMonitorTheScreenStillTurnsWhiteInAThirdOfASecond(double each)
+    {
+        var filters = new ScreenFilters { ReducedFlashing = true };
+        const int N = 4000;
+        filters.OnPicture(Enumerable.Repeat(Rgb(0, 0, 0), N).ToArray(), N, false, each);
+        double time = 0;
+        for (int mean = 0; mean < 250; time += each)
+        {
+            Assert.InRange(time, 0, 600);
+            var white = Enumerable.Repeat(Rgb(255, 255, 255), N).ToArray();
+            filters.OnPicture(white, N, false, each);
+            mean = ScreenFilters.Mean(white, N);
+        }
+        Assert.InRange(time, 200, 600);
+    }
+
     [Fact]
     public void FlickeringEveryFrameBecomesASteadyGrey()
     {

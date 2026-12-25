@@ -14,7 +14,7 @@ public sealed record MouseCursorPicture(int Width, int Height, int HotspotX, int
 /// <summary>Reads mouse cursors from a 16-bit Windows program, such as the player's ARCADE.EXE.</summary>
 public static class MouseCursors
 {
-    const int CursorType = 0x8001, CursorGroupType = 0x800C, Numbered = 0x8000;
+    const int CursorType = 0x8001, CursorGroupType = 0x800C, Numbered = 0x8000, Largest = 256;
 
     /// <summary>The cursors by the number the program loads them with. Cursors in more than two colours are left out.</summary>
     public static Dictionary<int, MouseCursorPicture> Read(byte[] program)
@@ -46,6 +46,7 @@ public static class MouseCursors
             if (U16(group + 4) == 0 || !pictures.TryGetValue(U16(group + 6 + 12), out int cursor)) continue;
             int bitmap = cursor + 4, width = I32(bitmap + 4), height = I32(bitmap + 8) / 2;
             if (U16(bitmap + 14) != 1) continue;
+            if (width is < 1 or > Largest || height is < 1 or > Largest) throw new InvalidDataException($"a mouse cursor of {width} x {height} pixels");
             // Two masks from the bottom up: the colour, then where the screen shows through
             int stride = (width + 31) / 32 * 4, colour = bitmap + I32(bitmap) + 8, through = colour + stride * height;
             var pixels = new CursorPixel[width * height];

@@ -20,7 +20,7 @@ public sealed partial class Machine
     public bool IsTyping => _textInput != 0;
 
     /// <summary>The text typed so far.</summary>
-    public string Typed => _textInput == 0 ? "" : Text(_textInput).Text.TrimEnd(TypingMark);
+    public string Typed => _textInput == 0 ? "" : WithoutMark(Text(_textInput).Text);
 
     /// <summary>Where the mouse pointer is for the scripts.</summary>
     public (int X, int Y) Pointer => (Data.GetGlobal(MouseX), Data.GetGlobal(MouseY));

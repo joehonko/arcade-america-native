@@ -36,7 +36,7 @@ public static class GameChoice
         }
         if (!chooseAgain)
         {
-            var before = settings.Read(Section, Key) is { Length: > 0 } saved ? Resolve(saved) ?? new GameFolder(saved) : nearby();
+            var before = Saved(settings) is { } saved ? Resolve(saved) ?? new GameFolder(saved) : nearby();
             if (before != null)
             {
                 if (Accept(before, settings, ui, settingsPath, out bool again) is { } fine) return fine;
@@ -45,6 +45,9 @@ public static class GameChoice
         }
         return Pick(settings, ui, settingsPath);
     }
+
+    /// <summary>The folder in the settings. An empty or blank line, or one that a damaged file has made into no path at all, counts as none.</summary>
+    static string? Saved(ISettings settings) => settings.Read(Section, Key) is { } saved && !string.IsNullOrWhiteSpace(saved) && !saved.Contains('\0') ? saved : null;
 
     static GameFolder? Pick(ISettings settings, IGameChooser ui, string? settingsPath)
     {
@@ -69,7 +72,7 @@ public static class GameChoice
             again = ui.TryAgain($"The settings file ({settingsPath}) may not be inside the game's folder: that folder is never changed.");
             return null;
         }
-        string? remembered = settings.Read(Section, Key) is { } saved && Same(saved, folder.FullPath) ? settings.Read(Section, StampKey) : null;
+        string? remembered = Saved(settings) is { } saved && Same(saved, folder.FullPath) ? settings.Read(Section, StampKey) : null;
         var check = GameVersion.Check(folder.FullPath, remembered, out string stamp);
         switch (check.State)
         {

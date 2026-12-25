@@ -15,6 +15,7 @@ public sealed class SessionTests : IDisposable
     readonly List<Machine> _machines = [];
     readonly List<string> _events = [];
     readonly GameSession _session;
+    readonly EngineOptions _options;
     readonly PlayerShell _shell;
     readonly SaveFolder _saves;
     readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -25,7 +26,7 @@ public sealed class SessionTests : IDisposable
     public SessionTests()
     {
         var silent = new NoOutput();
-        var options = new EngineOptions(silent);
+        var options = _options = new EngineOptions(new MemorySettings());
         var bindings = new Bindings(options);
         var input = new GameInput(bindings);
         _saves = new SaveFolder(Path.Combine(_folder, "saves"));
@@ -67,6 +68,31 @@ public sealed class SessionTests : IDisposable
         Assert.Contains("another version of the game files", answer);
         Assert.False(Now.Scripts.HasFile); // the machine that was made for it
         Assert.Equal("ARCALC.BIN", _session.FileName);
+    }
+
+    /// <summary>A save made with "villains off" holds the setting itself; after loading, the option of today counts.</summary>
+    [SkippableTheory, InlineData(false), InlineData(true)]
+    public void VillainsFollowTheOptionAndNotTheSave(bool off)
+    {
+        const int VillainsOff = 5110;
+        GameFiles.Open("ARCALC.BIN");
+        var silent = new NoOutput();
+        var before = new Machine(new MachineSettings(GameFiles.Open, silent, silent, silent)) { Rules = new GameRules(VillainsOff: !off) };
+        before.Start("ARCALC.BIN");
+        before.RunFor(5000);
+        while (!before.CanSave) before.RunMillisecond();
+        Assert.Equal(off ? 0 : 1, before.Data.GetGlobal(VillainsOff));
+        (_options.Lives, _options.VillainsOff) = (Supply.Unlimited, off);
+        _session.Start();
+        Until(() => _session.Moment != null);
+        string? answer = null;
+        _session.Load(SavedGame.Of(before, GameFiles.Open), a => answer = a ?? "loaded");
+        Until(() => answer != null);
+        Assert.Equal("loaded", answer);
+        int now = -1;
+        void Ask() => _session.Do(m => { if (ReferenceEquals(m, Now)) now = m.Data.GetGlobal(VillainsOff); }); // the old machine may still answer
+        Until(() => { Ask(); return now != -1; });
+        Assert.Equal(off ? 1 : 0, now);
     }
 
     [SkippableFact]

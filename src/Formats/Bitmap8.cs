@@ -5,7 +5,7 @@ namespace ArcadeAmerica.Formats;
 /// <summary>A picture in palette colours, top row first. Colour 0 is transparent in sprites.</summary>
 public sealed record Bitmap8(int Width, int Height, int HotspotX, int HotspotY, byte[] Pixels)
 {
-    const int HeaderSize = 20, RleFlag = 0x80, LzwFlag = 0;
+    const int HeaderSize = 20, RleFlag = 0x80, LzwFlag = 0, MostPixels = 16_000_000; // the game's largest pictures have half a million
 
     /// <summary>The rows as the file packs them, for a picture that is packed row by row: the original compares such pictures without unpacking them.</summary>
     public ReadOnlyMemory<byte> Packed { get; init; }
@@ -24,6 +24,7 @@ public sealed record Bitmap8(int Width, int Height, int HotspotX, int HotspotY, 
     public static Bitmap8 Read(ReadOnlySpan<byte> data)
     {
         int width = U16(data, 2), stride = U16(data, 4), height = U16(data, 6), flags = U16(data, 8);
+        if ((long)Math.Max(width, stride) * height > MostPixels) throw new InvalidDataException($"a bitmap of {width} x {height} pixels is too large");
         var pixels = new byte[width * height];
         var body = data[HeaderSize..];
         if ((flags & RleFlag) != 0) ReadRle(body, width, height, pixels);

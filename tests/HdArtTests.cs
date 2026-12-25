@@ -141,6 +141,35 @@ public sealed class HdArtTests : IDisposable
         }
     }
 
+    /// <summary>Whatever is changed in a pack, the game goes on without the pictures that are lost.</summary>
+    [Fact]
+    public void NoDamageToAPackIsAnError()
+    {
+        Convert(Game(2), new Doubler());
+        byte[] whole = File.ReadAllBytes(Pack);
+        string pack = Pack;
+        byte[] endless = [.. whole];
+        endless.AsSpan(12, 5).Fill(0xFF); // the length of the first text
+        File.WriteAllBytes(pack, endless);
+        Assert.Equal(0, Found(Game(2)));
+        var r = new Random(3);
+        for (int i = 0; i < 300; i++)
+        {
+            byte[] damaged = [.. whole];
+            for (int n = r.Next(1, 8); n > 0; n--) damaged[r.Next(i % 2 == 0 ? 150 : whole.Length)] = (byte)(r.Next(2) == 0 ? 0xFF : r.Next(256));
+            File.WriteAllBytes(pack, damaged);
+            Found(Game(2));
+        }
+    }
+
+    [Fact]
+    public void APngWithACutHeadIsDamaged()
+    {
+        byte[] png = Png.Write(new RawImage(2, 2, 3, new byte[12]));
+        png[11] = 5; // the length of its head
+        Assert.Throws<InvalidDataException>(() => Png.Read(png));
+    }
+
     [Fact]
     public void PicturesOfAnotherVersionOfTheGameOrTheConverterAreNotUsed()
     {

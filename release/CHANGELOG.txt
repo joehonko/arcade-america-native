@@ -1,6 +1,23 @@
 Arcade America engine: changes
 ==============================
 
+1.0.1 (2026-12-24): fixes after a review of the whole program
+- Fixed, ends of the program: an empty or damaged "Game=" line in
+  settings.ini; a damaged game file while captions or HD pictures were
+  made; a damaged ARCADE.EXE; a damaged HD pack; a locked folder next to
+  Whisper or with the HD pictures; a comma without a number in tips.txt;
+  a saved game changed by another program.
+- A game folder with letters of any language is remembered.
+- Going to another location during the pause no longer leaves the sound
+  off.
+- Captions stay with their speech after a pause or the menu.
+- Reduced flashing no longer stays black at 480 or more pictures a second.
+- Going on with F5 or F9 after loading no longer saves or loads again.
+- After Alt+Tab the first press of a key or a "press once" control counts.
+- "Villains off" follows the option after loading, not the saved game.
+- An underscore can be typed in a name, as in the original.
+- No more black boxes for a moment after many menu texts or captions.
+
 1.0.0 (2026-12-24): the whole game
 - The whole game has now been played through by a person too, and feels
   right. With that every milestone of the roadmap is done: all locations,

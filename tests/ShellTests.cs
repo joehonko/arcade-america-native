@@ -142,6 +142,18 @@ public sealed class ShellTests : IDisposable
         Assert.Contains("another version of the engine", Assert.Throws<SaveProblemException>(() => SavedGame.FromBytes(bytes)).Message);
     }
 
+    /// <summary>A save that somebody has made or changed with a program has a right checksum and can hold anything.</summary>
+    [Fact]
+    public void ASaveWithARightChecksumAndNonsenseInsideIsRefusedToo()
+    {
+        byte[] Signed(byte[] body) => [.. body, .. System.Security.Cryptography.SHA256.HashData(body)];
+        byte[] endless = Sample().ToBytes()[..^32];
+        endless.AsSpan(28, 5).Fill(0xFF); // the length of the place's name
+        Assert.Throws<SaveProblemException>(() => SavedGame.FromBytes(Signed(endless)));
+        Assert.Throws<SaveProblemException>(() => SavedGame.FromBytes((Sample() with { Picture = new SmallPicture(160, 120, [1, 2, 3]) }).ToBytes())); // the menu would read past its end
+        Assert.Throws<SaveProblemException>(() => SavedGame.FromBytes((Sample() with { Picture = new SmallPicture(0, 0, []) }).ToBytes()));
+    }
+
     /// <summary>A crash while writing leaves the half file beside the old one. A disk that refuses to write leaves the old one, too.</summary>
     [Fact]
     public void AnInterruptedSaveNeverCostsTheOldOne()

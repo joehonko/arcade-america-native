@@ -37,7 +37,9 @@ public sealed class HdLibrary(string folder, Action<string>? log = null) : IFine
     public bool Refresh()
     {
         int before = _packs.Values.Sum(p => p.Count);
-        var files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*" + HdPack.Extension) : [];
+        string[] files;
+        try { files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*" + HdPack.Extension) : []; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log?.Invoke($"HD pictures: {e.Message}"); return false; }
         foreach (string gone in _packs.Keys.Except(files, StringComparer.OrdinalIgnoreCase).ToList()) { _packs[gone].Dispose(); _packs.Remove(gone); }
         foreach (string file in files)
             try

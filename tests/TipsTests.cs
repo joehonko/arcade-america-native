@@ -46,6 +46,11 @@ public class TipsTests
         Assert.Null(steps.Choose(At("ARCX", 0, globals: new() { [4544] = 3 }))); // done already: no tip
     }
 
+    /// <summary>The player may edit the file. This one was read without a word and ended the game when a tip was asked for.</summary>
+    [Fact]
+    public void ACommaWithoutANumberIsAMistake() =>
+        Assert.Contains("line 2: a number is missing", Assert.Throws<FormatException>(() => Tips.Parse("[ARCX] X\nwhen piece , => room 1\n nudge: a\n place: b\n action: c\n")).Message);
+
     [Theory, InlineData("[ARCX] X\nwhen room => room 1\n nudge: a\n place: b\n action: c\n", 2), InlineData("[ARCX] X\nwhen room 1 => room 2\n nudge: a\n", 2),
         InlineData("nudge: a\n", 1), InlineData("[ARCX] X\nwhen room 1 => nowhere\n", 2), InlineData("[ARCX] X\nwhen room 1 => room 2\n show: 1\n", 3)]
     public void MistakesInTheFileAreNamedWithTheirLine(string text, int line)

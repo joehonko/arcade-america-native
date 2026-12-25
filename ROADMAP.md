@@ -1,6 +1,6 @@
 # Native engine for Arcade America: roadmap
 
-Status: **done**, version 1.0.0 (2026-12-24). Proposed on 2026-12-12, revised after a second review. M1 is done: M1a, M1b and M1c passed. M2 is done: the user looked and listened on 2026-12-13. M4 is done: the user accepted it on 2026-12-14. M4b is done: the user accepted the look and the movement on 2026-12-14. M5 is done: the user played the game through and accepted it on 2026-12-24. M6 is done: the user accepted it on 2026-12-20. M7 is done: the user accepted it on 2026-12-20; the project is public as `arcade-america-native`. M8 is done (2026-12-24) and released as 0.8.0.
+Status: **done**, version 1.0.1 (2026-12-24). Proposed on 2026-12-12, revised after a second review. M1 is done: M1a, M1b and M1c passed. M2 is done: the user looked and listened on 2026-12-13. M4 is done: the user accepted it on 2026-12-14. M4b is done: the user accepted the look and the movement on 2026-12-14. M5 is done: the user played the game through and accepted it on 2026-12-24. M6 is done: the user accepted it on 2026-12-20. M7 is done: the user accepted it on 2026-12-20; the project is public as `arcade-america-native`. M8 is done (2026-12-24) and released as 0.8.0.
 
 ## Goal
 
@@ -355,7 +355,7 @@ The simple switches (countdown, lives, ammo) may be pulled forward to just after
 **Plan** (2026-12-20)
 - *What the player gets:* one zip, `ArcadeAmerica-<version>-win-x64.zip`: the program as a single self-contained file (no .NET to install; no .pdb, so no paths of this computer), our `tips.txt` and `speakers.txt`, `README.txt` (the player's guide), `CHANGELOG.txt` and `THIRD-PARTY-NOTICES.txt`. Nothing of the game, no waifu2x, no Whisper.
 - *No installer (recommendation):* the program needs no admin rights, no registry and no shortcut; unzipping is the install and deleting the folder (and `%LOCALAPPDATA%\ArcadeAmericaEngine`) the uninstall. An installer would not remove Windows' SmartScreen warning; only code signing does. Worth looking at again only if the project goes public (winget or Scoop entry, or Inno Setup).
-- *Version:* 0.7.0, set once in `Directory.Build.props`; pre-1.0 while M5's play-through by the user was open; 1.0.0 since 2026-12-24.
+- *Version:* 0.7.0, set once in `Directory.Build.props`; pre-1.0 while M5's play-through by the user was open; 1.0.0 since 2026-12-24; 1.0.1 the same day, with the fixes of a separate review.
 - Step 1, this plan. Step 2, version check: `src/Platform/GameVersion.cs` holds the size and SHA-256 of the 20 files the engine reads (17 `.BIN` needed; `ARCADE.EXE` and the two fonts optional), measured on the user's copy. Step 3, first start: `--game`, then the folder chosen before, then an `ARCADE` folder near the program, then Windows' folder dialog; the folder may be `ARCADE` itself, the CD or an unpacked ISO; plain messages for missing files and for a different version; the choice is remembered; `--choose-game` asks again. Step 4, `src/Release`: one command makes the zip and checks it; the check can be run again on any zip. Step 5, the guide, changelog and notices. Step 6, the zip started from a fresh folder, the check on the final zip, this roadmap marked, pushed.
 
 **What was built** (2026-12-20)

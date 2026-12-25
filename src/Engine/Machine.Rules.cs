@@ -41,6 +41,16 @@ public sealed partial class Machine
         }
     }
 
+    /// <summary>
+    /// For a machine that has taken over a saved state: the player's rules of today count. A save made with "villains off" holds the setting
+    /// itself (g5110), which would otherwise stay on.
+    /// </summary>
+    public void FollowRules(GameRules rules)
+    {
+        Rules = rules;
+        if (!rules.VillainsOff && Data.GetGlobal(VillainsOff) != 0) Data.SetGlobal(VillainsOff, 0);
+    }
+
     short Decide(int address, short before, short written)
     {
         int variable = (address - Vm.DataSegment.Globals) / 2;
@@ -92,6 +102,7 @@ public sealed partial class Machine
         Data.SetGlobal(5028, 0);
         Data.SetGlobal(Countdown, 600);
         if (_rules.VillainsOff) Data.SetGlobal(VillainsOff, 1);
+        if (Paused) PauseAudio(false); // the Pause key had silenced it, and nothing in the new place would let it go on
         Paused = false;
         AskForFile(file);
     }

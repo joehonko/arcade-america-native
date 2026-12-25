@@ -33,7 +33,7 @@ public sealed record SoundClip(int SampleRate, int Channels, byte[] Encoded)
     ];
     static readonly int[] IndexChange = [-1, -1, -1, -1, 2, 4, 6, 8];
 
-    public static SoundClip Read(ReadOnlySpan<byte> data) => new(
+    public static SoundClip Read(ReadOnlySpan<byte> data) => BinaryPrimitives.ReadInt32LittleEndian(data[(WaveFormat + 4)..]) <= 0 ? throw new InvalidDataException("a sound without a sample rate") : new(
         BinaryPrimitives.ReadInt32LittleEndian(data[(WaveFormat + 4)..]), BinaryPrimitives.ReadUInt16LittleEndian(data[(WaveFormat + 2)..]), data[HeaderSize..].ToArray())
     {
         Mixes = data[MixMark] != 0,

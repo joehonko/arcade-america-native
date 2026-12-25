@@ -1,4 +1,4 @@
-Arcade America Native 1.0.0: the player's guide
+Arcade America Native 1.0.1: the player's guide
 ==============================================
 
 This program plays your own copy of Arcade America (7th Level, 1996) on

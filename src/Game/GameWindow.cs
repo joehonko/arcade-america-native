@@ -183,6 +183,7 @@ sealed class GameWindow : Microsoft.Xna.Framework.Game
         string? caption = menu == null ? _shell.Caption : null;
         if (menu != null || notice != null || mark != null || caption != null)
         {
+            _menu.LetGoOfOldTexts();
             _batch.Begin(samplerState: SamplerState.LinearClamp, blendState: BlendState.AlphaBlend);
             if (mark is { } at)
             {

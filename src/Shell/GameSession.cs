@@ -84,6 +84,7 @@ public sealed class GameSession(Func<Machine> create, Func<string, GameFile> ope
         {
             var m = create();
             game.Restore(m, open);
+            m.FollowRules(_rules);
             (_next, _saveWaits) = (m, null);
             answer(null);
         }

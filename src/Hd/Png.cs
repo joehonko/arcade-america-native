@@ -75,6 +75,7 @@ public static class Png
             switch (System.Text.Encoding.ASCII.GetString(file.Slice(at + 4, 4)))
             {
                 case "IHDR":
+                    if (length < 13) throw new InvalidDataException("the PNG file is damaged");
                     (width, height) = (BinaryPrimitives.ReadInt32BigEndian(data), BinaryPrimitives.ReadInt32BigEndian(data[4..]));
                     channels = data[9] switch { 0 => 1, 2 => 3, 6 => 4, _ => throw new InvalidDataException("a kind of PNG that is not used here") };
                     if (data[8] != 8 || data[12] != 0 || width <= 0 || height <= 0 || (long)width * height > MostPixels) throw new InvalidDataException("a kind of PNG that is not used here");

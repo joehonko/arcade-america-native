@@ -27,8 +27,9 @@ public sealed class SettingsFile : ISettings
         string section = "";
         try
         {
-            foreach (string line in File.ReadLines(FullPath, Encoding.Latin1))
+            foreach (string raw in File.ReadLines(FullPath, Encoding.Latin1))
             {
+                string line = Decoded(raw);
                 if (line is ['[', .., ']']) section = line[1..^1];
                 else if (line.IndexOf('=') is > 0 and var at) Section(section)[line[..at]] = line[(at + 1)..];
             }
@@ -38,6 +39,19 @@ public sealed class SettingsFile : ISettings
             _unread = true;
             Problem = $"the settings could not be read, and changes to them are not kept: {e.Message}";
         }
+    }
+
+    static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true), Written = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>
+    /// The file is UTF-8, since a folder's name can have any letters. Lines written up to version 1.0.0, and those of the original's own file,
+    /// have one byte for each letter; they are hardly ever UTF-8 by chance, and stay as they are.
+    /// </summary>
+    static string Decoded(string line)
+    {
+        if (line.All(char.IsAscii) || line.Any(c => c > 0xFF)) return line; // more than a byte: a mark at the file's start has told its encoding already
+        try { return Strict.GetString(Encoding.Latin1.GetBytes(line)); }
+        catch (DecoderFallbackException) { return line; }
     }
 
     SortedDictionary<string, string> Section(string name) =>
@@ -66,7 +80,7 @@ public sealed class SettingsFile : ISettings
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FullPath)!);
-                File.WriteAllText(FullPath + ".new", text.ToString(), Encoding.Latin1);
+                File.WriteAllText(FullPath + ".new", text.ToString(), Written);
                 File.Move(FullPath + ".new", FullPath, overwrite: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log($"settings could not be saved: {e.Message}"); }

@@ -123,6 +123,28 @@ public sealed class GameChoiceTests : IDisposable
         Assert.Contains("put it back in the drive", player.Said[0]);
     }
 
+    /// <summary>The guide says that the line may be deleted; a player who only empties it, or a damaged file, must not end the program.</summary>
+    [Theory, InlineData(""), InlineData("   "), InlineData("D:\\ARC\0ADE")]
+    public void AnEmptyOrDamagedFolderInTheSettingsCountsAsNone(string saved)
+    {
+        string game = StandIn("game");
+        Directory.CreateDirectory(Path.Combine(_root, "settings"));
+        File.WriteAllText(Path.Combine(_root, "settings", "settings.ini"), $"[Engine]\r\nGame={saved}\r\n");
+        Assert.Equal(Path.GetFullPath(game), GameChoice.Choose(null, false, Settings(), new Player(game), () => null)?.FullPath);
+        Assert.Equal(Path.GetFullPath(game), Settings().Read(GameChoice.Section, GameChoice.Key));
+    }
+
+    [Fact]
+    public void AFolderWithLettersOfAnyLanguageIsRemembered()
+    {
+        string game = StandIn(Path.Combine("Игры Łódź ゲーム é", "ARCADE"));
+        Assert.NotNull(GameChoice.Choose(null, false, Settings(), new Player(game), () => null));
+        var next = new Player();
+        Assert.Equal(Path.GetFullPath(game), GameChoice.Choose(null, false, Settings(), next, () => null)?.FullPath);
+        Assert.Equal(0, next.Dialogs);
+        Assert.Empty(next.Said);
+    }
+
     [Fact]
     public void ChooseGameOpensTheDialogEvenWithASavedFolder()
     {

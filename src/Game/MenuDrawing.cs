@@ -25,10 +25,20 @@ sealed class MenuDrawing(GraphicsDevice device, SpriteBatch batch) : IDisposable
     int Y(double y) => _place.Y + (int)Math.Round(y * _place.Scale);
     Rectangle Box(double left, double top, double right, double bottom) => new(X(left), Y(top), X(right) - X(left), Y(bottom) - Y(top));
 
+    /// <summary>
+    /// Lets go of the texts when there are too many. To be called before the drawing of a picture begins: what was drawn is only sent to the
+    /// graphics card at the end, and a text let go of in between would be a black box.
+    /// </summary>
+    public void LetGoOfOldTexts()
+    {
+        if (_texts.Count < MostTexts) return;
+        foreach (var old in _texts.Values) old.Dispose();
+        _texts.Clear();
+    }
+
     Texture2D Texture(string text, int size, bool bold)
     {
         if (_texts.TryGetValue((text, size, bold), out var t)) return t;
-        if (_texts.Count >= MostTexts) { foreach (var old in _texts.Values) old.Dispose(); _texts.Clear(); }
         var (width, height, cover) = _smooth.Draw(text, size, bold);
         t = new Texture2D(device, width, height);
         t.SetData(cover.Select(c => new Color(c, c, c, c)).ToArray());

@@ -42,7 +42,7 @@ public sealed class HdPack : IDisposable
             if (!r.ReadBytes(Mark.Length).AsSpan().SequenceEqual(Mark) || r.ReadInt32() != Version) throw new InvalidDataException($"{path} is not a file of HD pictures of this version");
             (Recipe, GameFile, Fingerprint, Expected) = (r.ReadString(), r.ReadString(), r.ReadString(), r.ReadInt32());
         }
-        catch (EndOfStreamException) { throw new InvalidDataException($"{path} is damaged"); }
+        catch (Exception e) when (e is EndOfStreamException or FormatException) { throw new InvalidDataException($"{path} is damaged", e); } // cut off, or a text whose length makes no sense
         _end = file.Position;
         Refresh();
     }

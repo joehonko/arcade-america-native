@@ -54,6 +54,53 @@ public sealed class CaptionsTests : IDisposable
         Assert.Equal("The ghosts: boo", Captioning.Line("The ghosts", "boo"));
     }
 
+    /// <summary>The engine's menu and the game's own pause hold the sound; the caption goes on with it, at the same words.</summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public void ACaptionOutlastsAPauseWithItsSpeech(bool menu)
+    {
+        long now = 1000;
+        var watch = new SpeechWatch(new NoOutput(), () => "ARCALC.BIN", () => now);
+        void Pause(bool on) { if (menu) watch.Hold(on); else watch.Pause(on); }
+        watch.PlaySound(5, new SoundClip(22050, 1, new byte[22050 * 5 / 2]) { Priority = 100 }, 0, 0); // five seconds
+        now += 1000;
+        Pause(true);
+        now += 20_000;
+        Assert.Equal(1000, now - Assert.Single(watch.Playing).Since);
+        Pause(false);
+        now += 3000;
+        Assert.Equal(4000, now - Assert.Single(watch.Playing).Since);
+        now += 2000;
+        Assert.Empty(watch.Playing);
+    }
+
+    sealed class Deaf : ITranscriber { public string? Transcribe(short[] samples, int rate) => null; }
+
+    /// <summary>The maker has a thread of its own, where an error that nobody expects ends the whole program.</summary>
+    [Fact]
+    public void ADamagedGameFileStopsTheMakingAndNotTheProgram()
+    {
+        var file = new TinyFile();
+        file.Add(ResourceType.Sound, new byte[10]); // cut off in its head
+        var game = file.Build();
+        string? said = null;
+        var maker = new CaptionMaker(_ => game, ["TINY.BIN"], Path.Combine(_folder, "captions.txt"), () => new Deaf()) { Ended = text => said = text };
+        Assert.True(maker.Start());
+        Assert.True(SpinWait.SpinUntil(() => !maker.IsMaking, 10_000));
+        Assert.Contains("resource 1 is damaged", said);
+        Assert.NotNull(maker.Problem);
+    }
+
+    /// <summary>The Sound page of the menu looks for Whisper each time. (An administrator can open every folder: then this shows nothing.)</summary>
+    [Fact]
+    public void AFolderThatCannotBeOpenedDoesNotStopTheSearchForWhisper()
+    {
+        string locked = Path.Combine(_folder, "whisper-1", "locked");
+        Directory.CreateDirectory(locked);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(locked, 0);
+        try { Assert.Null(WhisperCpp.Find(null, _folder)); }
+        finally { if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+    }
+
     [SkippableFact]
     public void TheGhostsAreNamedWhileTheyLaughInAlcatrazsOpening()
     {

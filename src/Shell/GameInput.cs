@@ -126,7 +126,7 @@ public sealed class GameInput(Bindings bindings)
     /// <summary>The window has got or lost the focus: the releases of held keys go to another program, and the scripts are told.</summary>
     public void Focus(bool on)
     {
-        if (!on) { _heldKeys.Clear(); _heldPad.Clear(); _used = _pad; }
+        if (!on) { _heldKeys.Clear(); _heldPad.Clear(); _latched.Clear(); _usedKeys.Clear(); _used = _pad; } // the scripts let go of everything, also of what a toggle holds
         _machine.Send(new InputEvent(InputKind.Focus, on ? 1 : 0));
     }
 
@@ -142,7 +142,7 @@ public sealed class GameInput(Bindings bindings)
         _usedKeys.Clear();
         bool play = takeOver && _machine.UsesSticks;
         foreach (int key in keysDown)
-            if (play && Translate(key) is { } gameKey && Directions.Any(a => KeyOf(a) == gameKey)) Key(key, true);
+            if (play && !(bindings.ActionOfKey(key) is { } own && Bindings.IsEngineAction(own)) && Translate(key) is { } gameKey && Directions.Any(a => KeyOf(a) == gameKey)) Key(key, true);
             else if (!_heldKeys.ContainsKey(key)) _usedKeys.Add(key);
         _used = pad;
         foreach (var input in Each(pad))

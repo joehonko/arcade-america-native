@@ -66,7 +66,8 @@ if (args.Contains("--fullscreen")) options.FullScreen = true;
 sounds.Follow(options);
 var bindings = new Bindings(options);
 var input = new GameInput(bindings);
-game = new GameSession(NewMachine, folder.Open, Option("--start") ?? Machine.FirstFile, input, sounds.Hold);
+Action<bool> holdSounds = sounds.Hold;
+game = new GameSession(NewMachine, folder.Open, Option("--start") ?? Machine.FirstFile, input, on => { holdSounds(on); speech.Hold(on); });
 shell = new PlayerShell(game, input, options, bindings, new SaveFolder(Path.Combine(Path.GetDirectoryName(settings.FullPath)!, "saves")),
     () => OriginalSaves.Import([.. folder.FindOriginalSettings(Option("--original-settings")).Select(f => new SettingsFile(f))], settings), art);
 shell.UseTips(Tips.Load(AppContext.BaseDirectory, out var tipsProblem), tipsProblem);

@@ -46,6 +46,6 @@ try
     return 0;
 }
 catch (OperationCanceledException) { return Fail("\nStopped. What is finished stays; start it again to go on."); }
-catch (Exception e) when (e is ConversionException or IOException or InvalidDataException) { return Fail($"\n{e.Message}"); }
+catch (Exception e) when (e is ConversionException or IOException or InvalidDataException or AggregateException) { return Fail($"\n{e.GetBaseException().Message}"); }
 
 static int Fail(string text) { Console.Error.WriteLine(text); return 1; }

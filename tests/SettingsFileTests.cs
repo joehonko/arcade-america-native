@@ -23,6 +23,17 @@ public sealed class SettingsFileTests : IDisposable
         Assert.Equal("é", next.Read("Other", "b"));
     }
 
+    /// <summary>Up to version 1.0.0 the file had one byte for each letter, as the original's has.</summary>
+    [Fact]
+    public void AFileOfAnEarlierVersionKeepsItsLetters()
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+        File.WriteAllBytes(Path, System.Text.Encoding.Latin1.GetBytes("[Engine]\r\nGame=C:\\Jeux\\été\r\n"));
+        Assert.Equal("C:\\Jeux\\été", new SettingsFile(Path).Read("Engine", "Game"));
+        new SettingsFile(Path).Write("Engine", "Other", "Игры");
+        Assert.Equal(("C:\\Jeux\\été", "Игры"), (new SettingsFile(Path).Read("Engine", "Game"), new SettingsFile(Path).Read("Engine", "Other")));
+    }
+
     /// <summary>Change an option in the menu, close, start again: the whole way from the key to the file and back.</summary>
     [SkippableFact]
     public void OptionsAreRememberedAfterARestart()

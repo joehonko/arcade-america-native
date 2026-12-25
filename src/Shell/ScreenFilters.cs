@@ -21,6 +21,7 @@ public sealed class ScreenFilters
 
     uint[]? _shown;
     int _shownMean = -1;
+    double _waited; // milliseconds that have not been used for a change yet
 
     public ColourFilter Colours { get; set; }
     public bool ReducedFlashing { get; set; }
@@ -51,11 +52,21 @@ public sealed class ScreenFilters
         if (_shown == null || _shown.Length != count || _shownMean < 0)
         {
             _shown = (uint[])pixels.Clone();
-            _shownMean = mean;
+            (_shownMean, _waited) = (mean, 0);
             return;
         }
-        int allowed = Math.Max(1, (int)(BrightnessPerSecond * Math.Clamp(elapsed, 0, 100) / 1000));
+        // On a very fast monitor so little is allowed for each picture that rounding would leave nothing of it, and the picture would never
+        // change: then the time is saved up, and the picture before stays for these few milliseconds
+        const int LeastStep = 4;
+        _waited = Math.Min(100, _waited + Math.Max(0, elapsed));
+        int allowed = (int)(BrightnessPerSecond * _waited / 1000);
         int change = mean - _shownMean;
+        if (Math.Abs(change) > allowed && allowed < LeastStep)
+        {
+            Array.Copy(_shown, pixels, count);
+            return;
+        }
+        _waited = 0;
         if (Math.Abs(change) > allowed)
         {
             int k = allowed * 256 / Math.Abs(change); // the share of the new picture, in 256ths

@@ -236,7 +236,7 @@ public sealed class Tips
     }
 
     static int[] Numbers(string? word, Func<string, FormatException> wrong) =>
-        word == null ? throw wrong("a number is missing.") : word.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(n => Number(n, wrong)).ToArray();
+        word?.Split(',', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } all ? all.Select(n => Number(n, wrong)).ToArray() : throw wrong("a number is missing.");
 
     static int Number(string word, Func<string, FormatException> wrong) =>
         int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : throw wrong($"\"{word}\" is not a number.");
