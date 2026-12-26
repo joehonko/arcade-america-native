@@ -17,6 +17,21 @@ public sealed class GameFolder(string path)
         lock (_opened) return _opened.TryGetValue(name, out var f) ? f : _opened[name] = GameFile.Open(Path.Combine(FullPath, name));
     }
 
+    /// <summary>
+    /// Opens a file for the running game. When it cannot be read (the CD is out or asleep, a drive was unplugged), the player is asked and it
+    /// is tried again, so that the game does not end there; "no" ends it with the reason.
+    /// </summary>
+    /// <param name="tryAgain">Shows what is wrong; true: try again.</param>
+    public GameFile Open(string name, Func<string, bool> tryAgain)
+    {
+        while (true)
+            try { return Open(name); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (!tryAgain($"The game's file {name} cannot be read. If you play from the CD, put it back in the drive.\n\n{e.Message}")) throw;
+            }
+    }
+
     /// <summary>A place in the game's folder, where nothing is ever written.</summary>
     public bool Contains(string path) => (Path.GetFullPath(path) + Path.DirectorySeparatorChar).StartsWith(FullPath.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 

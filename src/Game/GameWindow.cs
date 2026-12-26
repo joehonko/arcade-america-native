@@ -76,8 +76,8 @@ sealed class GameWindow : Microsoft.Xna.Framework.Game
     void KeyPressed(Keys key)
     {
         var now = Keyboard.GetState();
-        if (key == Keys.Enter && (now.IsKeyDown(Keys.LeftAlt) || now.IsKeyDown(Keys.RightAlt))) { _options.FullScreen = !_options.FullScreen; return; }
-        _shell.KeyDown(WindowsKey(key), shift: now.IsKeyDown(Keys.LeftShift) || now.IsKeyDown(Keys.RightShift), control: now.IsKeyDown(Keys.LeftControl) || now.IsKeyDown(Keys.RightControl));
+        bool Down(Keys left, Keys right) => now.IsKeyDown(left) || now.IsKeyDown(right);
+        _shell.KeyDown(WindowsKey(key), Down(Keys.LeftShift, Keys.RightShift), Down(Keys.LeftControl, Keys.RightControl), Down(Keys.LeftAlt, Keys.RightAlt));
     }
 
     /// <summary>MonoGame uses Windows' key numbers, but tells left and right apart where Windows' messages do not.</summary>

@@ -10,9 +10,10 @@ public enum ColourFilter { Off, RedWeak, GreenWeak, BlueWeak }
 /// used directly on the picture's values rather than on linear light: a simplification, which shifts colours a little more than the paper's
 /// method would.</para>
 /// <para>Reduced flashing: the picture's average brightness may change only <see cref="BrightnessPerSecond"/> a second. A larger jump, such as
-/// the whole screen turning white, is spread over about a quarter of a second, so the picture cannot flash more than about twice a second
-/// (guidelines for people with photosensitive epilepsy say at most three). Movement of small things is not slowed, as it changes the average
-/// little.</para>
+/// the whole screen turning white, is spread over about a quarter of a second, so the picture cannot go from black to white and back more than
+/// about twice a second (guidelines for people with photosensitive epilepsy say at most three). Weaker flashes are made softer, not fewer: a
+/// grey picture that changes a little five times a second still does. No such place was found in the game (65 minutes of recorded play).
+/// Movement of small things is not slowed, as it changes the average little.</para>
 /// </summary>
 public sealed class ScreenFilters
 {

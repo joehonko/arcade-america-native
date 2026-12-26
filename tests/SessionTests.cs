@@ -95,6 +95,68 @@ public sealed class SessionTests : IDisposable
         Assert.Equal(off ? 1 : 0, now);
     }
 
+    /// <summary>Alt+Enter while a name was typed also accepted it, and held down it flipped the display again and again.</summary>
+    [Fact]
+    public void AltEnterChangesTheDisplayOnceAndIsNoEnterForTheGame()
+    {
+        const int Alt = 0x12;
+        bool Press(int key, bool alt = false) { _shell.KeyDown(key, alt: alt); return _shell.Character('\r'); } // as MonoGame tells of it: the key, then the character
+        _shell.KeyDown(Alt, alt: true);
+        for (int i = 0; i < 5; i++) Assert.False(Press(Enter, alt: true)); // held: Windows repeats it
+        Assert.False(Press(Enter)); // Alt was let go first
+        Assert.True(_options.FullScreen);
+        _shell.KeyUp(Enter);
+        _shell.KeyUp(Alt);
+        Assert.False(Press(Enter, alt: true));
+        Assert.False(_options.FullScreen);
+        _shell.KeyUp(Enter);
+        Assert.True(Press(Enter)); // one meant for the game
+        Assert.False(_options.FullScreen);
+    }
+
+    /// <summary>Saves in the middle of a fade; returns when the save waits for the fade's end.</summary>
+    void SaveWhileItCannot(Action<SavedGame?, string?> answer)
+    {
+        bool waits = false;
+        void Try() => _session.Do(m => { if (!waits && !m.CanSave) { waits = true; _session.Save(answer); } });
+        Until(() => { Try(); return Volatile.Read(ref waits); });
+    }
+
+    /// <summary>"It will be saved as soon as this change of scene is over": also when the player closes the window before that.</summary>
+    [SkippableFact]
+    public void ASaveThatWaitsForAFadeIsMadeBeforeTheProgramEnds()
+    {
+        GameFiles.Open("ARCALC.BIN");
+        _session.Start();
+        Until(() => _session.Moment != null);
+        var answers = new List<string>();
+        SaveWhileItCannot((game, problem) => { lock (answers) answers.Add(game != null ? "first" : problem!); });
+        _session.Save((game, problem) => { lock (answers) answers.Add(game != null ? "second" : problem!); });
+        _session.Hold(true); // the menu may be open
+        _session.Stop();
+        Assert.Equal(["first", "second"], answers);
+    }
+
+    [SkippableFact]
+    public void ASaveThatWaitsWhenAnotherGameIsLoadedIsNotLostSilently()
+    {
+        GameFiles.Open("ARCALC.BIN");
+        var silent = new NoOutput();
+        var other = new Machine(new MachineSettings(GameFiles.Open, silent, silent, silent));
+        other.Start("ARCALC.BIN");
+        other.RunFor(5000);
+        while (!other.CanSave) other.RunMillisecond();
+        var saved = SavedGame.Of(other, GameFiles.Open);
+        _session.Start();
+        Until(() => _session.Moment != null);
+        string? answer = null, loaded = null;
+        SaveWhileItCannot((game, problem) => answer = game != null ? "saved" : problem);
+        _session.Load(saved, a => loaded = a ?? "loaded");
+        Until(() => loaded != null);
+        Assert.Equal("loaded", loaded);
+        Assert.NotNull(answer);
+    }
+
     [SkippableFact]
     public void ThePlayerSavesStopsAndGoesOn()
     {

@@ -58,6 +58,48 @@ public class JumpHelpTests
         Assert.True(again.Data.GetGlobal(X) <= -130); // from the platform, not from the air beside it
     }
 
+    /// <summary>
+    /// A platform can sink or tip under a figure that stands still (Grand Canyon). The copy of its last walk may be seconds old by then: going
+    /// back to it would undo all that happened since. Asks at every fall of recorded runs what a late jump would be offered; the run itself
+    /// is not changed by that.
+    /// </summary>
+    [SkippableTheory, InlineData("hard-ARCCAN"), InlineData("hard-ARCWAS"), InlineData("hard-ARCVEG")]
+    public void ALateJumpNeverGoesBackFurtherThanPromised(string run)
+    {
+        var keys = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Runs", run + ".keys")).ToList();
+        GameFiles.Open("ARCSETUP.BIN");
+        var silent = new NoOutput();
+        foreach (var (section, name, value) in Probe.KeysFile.Settings(keys)) silent.Write(section, name, value);
+        var help = new JumpHelp { Grace = true };
+        Machine m = null!;
+        MachineSettings With() => new(GameFiles.Open, silent, silent, silent) { Seed = 1, Clock = () => Probe.Explorer.Noon.AddMilliseconds(m.Now) };
+        m = new Machine(With()) { Jumps = help };
+        m.Start(keys.First(k => k.StartsWith("file "))[5..]);
+        var l = Layout.Of(m.File.Name);
+        const int BeginsToFall = 18, Late = 60;
+        int last = 0, falls = 0, offered = 0;
+        uint fellAt = 0;
+        m.AfterMillisecond = () =>
+        {
+            int state = m.Data.GetGlobal(l.State + m.Data.GetGlobal(177 + l.Shift));
+            if (state == BeginsToFall && last is 4 or 7 && state != last) (fellAt, falls) = (m.Now, falls + 1);
+            last = state;
+            if (fellAt == 0 || m.Now < fellAt + Late) return;
+            fellAt = 0;
+            int jump = m.StickKeyOf(0, 2);
+            if (m.KeysDown.Contains(jump)) return;
+            help.Heard(m, new InputEvent(InputKind.KeyDown, jump));
+            help.Heard(m, new InputEvent(InputKind.KeyUp, jump));
+            if (help.TakeRewind() is not { } back) return;
+            offered++;
+            var again = new Machine(With());
+            again.RestoreState(new MemoryStream(back));
+            Assert.InRange(m.Now - again.Now, 1u, (uint)(JumpHelp.GraceTime + JumpHelp.SnapshotEvery));
+        };
+        Probe.KeysFile.Replay(m, keys);
+        Assert.True(falls > 0 && offered >= (run == "hard-ARCCAN" ? 1 : 0), $"{falls} falls, {offered} times back");
+    }
+
     [SkippableFact]
     public void TooLateIsStillLate()
     {

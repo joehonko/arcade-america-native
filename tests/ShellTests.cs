@@ -64,6 +64,15 @@ public sealed class ShellTests : IDisposable
         Assert.Equal([0x74], b.KeysOf(GameAction.QuickSave));
     }
 
+    /// <summary>The program made a path of whatever stood there, and ended before its window opened.</summary>
+    [Theory, InlineData(null, null), InlineData("", null), InlineData("  ", null), InlineData("a\0b", null), InlineData(@"D:\HD", @"D:\HD")]
+    public void ABlankOrDamagedFolderForHdPicturesCountsAsNone(string? written, string? expected)
+    {
+        var settings = new Memory();
+        if (written != null) settings.All[("Engine", "HdFolder")] = written;
+        Assert.Equal(expected, new EngineOptions(settings).HdFolder);
+    }
+
     [Fact]
     public void AnInputBelongsToOneActionOnlyAndEverythingCanBeReset()
     {

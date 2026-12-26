@@ -1,6 +1,23 @@
 Arcade America engine: changes
 ==============================
 
+1.0.2 (2026-12-26): fixes after a second review
+- "Late jumps" could go back several seconds, most of all in the Grand
+  Canyon's last room, when a platform gave way under a figure that stood
+  still. It now only helps right after walking off an edge.
+- When a file of the game cannot be read (the CD is out, a drive is asleep
+  or unplugged), the game asks and tries again instead of ending.
+- Alt+Enter while a name or password is typed no longer accepts it, and
+  held down it no longer flips the display again and again.
+- A save that waits for the end of a fade is also made when the window is
+  closed meanwhile, and two such saves no longer replace each other. When
+  another game is loaded first, a line says that nothing was saved.
+- Fixed, an end of the program: a blank or damaged "HdFolder=" line in
+  settings.ini.
+- Settings, high scores and the game's own saves are whole on the disk
+  before they replace the old file, also when the power fails.
+- THIRD-PARTY-NOTICES.txt holds the full licence texts.
+
 1.0.1 (2026-12-24): fixes after a review of the whole program
 - Fixed, ends of the program: an empty or damaged "Game=" line in
   settings.ini; a damaged game file while captions or HD pictures were

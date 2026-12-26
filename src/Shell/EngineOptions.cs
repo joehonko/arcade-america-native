@@ -37,7 +37,7 @@ public sealed class EngineOptions(ISettings saved)
     /// <summary>Figures glide between the places where the scripts put them.</summary>
     public bool SmoothMovement { get => Flag("SmoothMovement"); set => Set("SmoothMovement", value ? "1" : "0"); }
     /// <summary>Where the HD pictures are, and waifu2x (the program or its folder). Null: the usual places. Only changed in the file itself.</summary>
-    public string? HdFolder => Read("HdFolder");
+    public string? HdFolder => Read("HdFolder") is { } named && !string.IsNullOrWhiteSpace(named) && !named.Contains('\0') ? named : null; // blank or damaged: none
     public string? Waifu2x => Read("Waifu2x");
     /// <summary>In percent of the original's size.</summary>
     public int TextSize { get => Number("TextSize", 100, TextSizes[0], TextSizes[^1]); set => Set("TextSize", value); }

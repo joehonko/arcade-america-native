@@ -33,6 +33,27 @@ public sealed class GameChoiceTests : IDisposable
         public void Tell(string message) => Said.Add(message);
     }
 
+    /// <summary>The CD was taken out or a drive has gone to sleep: at the next change of location the program ended.</summary>
+    [Fact]
+    public void AFileThatCannotBeReadIsAskedForAgain()
+    {
+        var folder = new GameFolder(Path.Combine(_root, "cd")); // not there
+        var said = new List<string>();
+        var file = folder.Open("ARCVEG.BIN", problem =>
+        {
+            said.Add(problem);
+            if (said.Count < 2) return true;
+            Directory.CreateDirectory(folder.FullPath); // the CD is back
+            File.WriteAllBytes(Path.Combine(folder.FullPath, "ARCVEG.BIN"), new TinyFile().Build(0, "ARCVEG.BIN").Data);
+            return true;
+        });
+        Assert.Equal("ARCVEG.BIN", file.Name);
+        Assert.Equal(2, said.Count);
+        Assert.Contains("ARCVEG.BIN cannot be read", said[0]);
+        Assert.Same(file, folder.Open("ARCVEG.BIN", _ => throw new InvalidOperationException()));
+        Assert.Throws<FileNotFoundException>(() => folder.Open("ARCCAN.BIN", _ => false)); // the player gives up
+    }
+
     [Fact]
     public void MissingFilesAreNamed()
     {

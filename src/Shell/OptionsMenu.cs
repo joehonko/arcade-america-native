@@ -244,7 +244,7 @@ public sealed class OptionsMenu(EngineOptions options, Bindings bindings, SaveFo
         var parts = art!.State();
         bool complete = parts.All(p => p.All > 0 && p.Done >= p.All), found = art.HasWaifu2x;
         string hint = art.Problem ?? (art.IsMaking ? "Choose to stop. What is finished stays, and you can go on later." : complete ? "The whole game has HD pictures."
-            : found ? "Can take an hour or two and needs a good graphics card. You can play meanwhile."
+            : found ? "Takes minutes on a recent graphics card, much longer on an old one. You can play meanwhile."
             : "Needs the free program waifu2x. Unpack it into a folder \"waifu2x\" next to your ARCADE folder.");
         return
         [

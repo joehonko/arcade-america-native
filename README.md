@@ -20,7 +20,7 @@ its owners' (see Legal).
 | Modern basics | Any window size and full screen, Xbox-style gamepads, rebindable keys and buttons, save anywhere (F5/F9, eight slots), the original's saves brought in |
 | HD art | Pictures at twice the size, made on your computer from your files by waifu2x; smooth movement between the original's steps |
 | Easier play and accessibility | Countdown, lives, ammunition, health, villains off, any location, game speed, gentler jumping; colour-blind filters, reduced flashing, louder speech, tips, captions made on your computer by whisper.cpp |
-| Tests | About 630; `dotnet test ArcadeAmerica.slnx -c Release`. Without the game most of them skip, none fail |
+| Tests | About 670; `dotnet test ArcadeAmerica.slnx -c Release`. Without the game most of them skip, none fail |
 
 Only the 1996 Windows CD version has been examined; others get a warning (the files are recognised by size and
 SHA-256). Known gaps are listed at the end of the player's guide, `release/README.txt`, and in `ROADMAP.md`.

@@ -1,4 +1,4 @@
-Arcade America Native 1.0.1: the player's guide
+Arcade America Native 1.0.2: the player's guide
 ==============================================
 
 This program plays your own copy of Arcade America (7th Level, 1996) on
@@ -34,6 +34,7 @@ The program checks the files against the 1996 Windows CD it knows, by size
 and checksum, and says plainly what is wrong:
 - "Missing: ..." names the files that are not there. Choose another folder.
   If you play from the CD, keep it in the drive.
+  When a file cannot be read later, the game asks and tries again.
 - "These files are not the same ..." means another version or changed
   files. You may play anyway (it may not work right) or choose another.
 The choice is remembered. To choose again, start the program with

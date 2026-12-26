@@ -8,7 +8,8 @@ namespace ArcadeAmerica.Engine;
 /// as soon as the figure stands or walks, if that comes within <see cref="BufferTime"/>.</item>
 /// <item>Grace at edges: a jump pressed within <see cref="GraceTime"/> after walking off an edge takes the game back to its last moment on
 /// the ground, and the jump is pressed there. The machine cannot go back by itself: it offers that state (<see cref="TakeRewind"/>), and the
-/// program around it starts a new machine from it, as when a saved game is loaded.</item>
+/// program around it starts a new machine from it, as when a saved game is loaded. Only for a figure that walked off: when a platform gives
+/// way under one that stands, the last copy can be seconds old (<see cref="FreshFor"/>), and the jump is lost as in the original.</item>
 /// <item>Air control: the sideways steps of the player's jumps and falls are made larger by <see cref="AirControl"/> percent (built-in 91,
 /// step 9, only for the player's sprite while it jumps or falls). The original already steers in the air; this steers further.</item>
 /// </list>
@@ -17,6 +18,8 @@ namespace ArcadeAmerica.Engine;
 public sealed class JumpHelp
 {
     public const int BufferTime = 250, GraceTime = 150, SnapshotEvery = 40, NearEnd = 45;
+    /// <summary>How old the copy may be when the fall begins. After walking off an edge it was at most 60 ms old in all the recorded runs.</summary>
+    public const int FreshFor = 100;
     const int Walks = 4, Stands = 7, Jumps = 2, Falls = 16, BeginsToFall = 18, StepTo = 9;
 
     public bool Buffer { get; init; }
@@ -74,7 +77,7 @@ public sealed class JumpHelp
         if (_jumpHeld) return; // the key's repeat
         _jumpHeld = true;
         int state = StateOf(m, l);
-        if (Grace && state is Falls or BeginsToFall && _snapshot != null && m.Now - _leftAt <= GraceTime && _snapAt <= _leftAt) { _rewind = _snapshot; _snapshot = null; return; }
+        if (Grace && state is Falls or BeginsToFall && _snapshot != null && m.Now - _leftAt <= GraceTime && _snapAt <= _leftAt && _leftAt - _snapAt <= FreshFor) { _rewind = _snapshot; _snapshot = null; return; }
         if (Buffer && (InAir(state) || Busy(m, l))) _pendingUntil = m.Now + BufferTime;
     }
 

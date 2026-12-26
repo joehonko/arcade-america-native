@@ -80,7 +80,11 @@ public sealed class SettingsFile : ISettings
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FullPath)!);
-                File.WriteAllText(FullPath + ".new", text.ToString(), Written);
+                using (var stream = new FileStream(FullPath + ".new", FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(Written.GetBytes(text.ToString()));
+                    stream.Flush(flushToDisk: true); // whole on the disk before the swap, also when the power fails (as SaveFolder does)
+                }
                 File.Move(FullPath + ".new", FullPath, overwrite: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log($"settings could not be saved: {e.Message}"); }

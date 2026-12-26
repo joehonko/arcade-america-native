@@ -20,13 +20,16 @@ public sealed class GameSession(Func<Machine> create, Func<string, GameFile> ope
     /// <summary>When the computer was busy for longer than this, the game goes on from now instead of hurrying after the clock.</summary>
     const double MostBehindMs = 250;
     const int HeldSleepMs = 4;
+    /// <summary>The longest fade lasts about 1.4 seconds.</summary>
+    const int MostWaitForSaveMs = 3000;
 
     readonly ConcurrentQueue<Action<GameInput>> _input = new();
     readonly ConcurrentQueue<Action> _orders = new();
     readonly Stopwatch _clock = new();
     Machine _machine = null!;
     Machine? _next; // a restored one that takes over
-    Action<SavedGame?, string?>? _saveWaits;
+    readonly List<Action<SavedGame?, string?>> _savesWait = [];
+    int _savesAsked; // and not answered yet
     uint _start;
     double _skipped;
     volatile bool _closing, _held, _wantsPicture = true;
@@ -72,7 +75,18 @@ public sealed class GameSession(Func<Machine> create, Func<string, GameFile> ope
     /// Takes the state at once, or as soon as the scripts' fade is over; that needs the game to go on. The answer, the game or what went
     /// wrong, comes on the game's thread.
     /// </summary>
-    public void Save(Action<SavedGame?, string?> answer) => _orders.Enqueue(() => _saveWaits = answer);
+    public void Save(Action<SavedGame?, string?> answer)
+    {
+        Interlocked.Increment(ref _savesAsked);
+        _orders.Enqueue(() => _savesWait.Add((game, problem) => { try { answer(game, problem); } finally { Interlocked.Decrement(ref _savesAsked); } }));
+    }
+
+    void AnswerSaves(SavedGame? game, string? problem)
+    {
+        var all = _savesWait.ToList();
+        _savesWait.Clear();
+        foreach (var answer in all) answer(game, problem);
+    }
 
     /// <summary>Does something to the running machine on the game's thread, before its next round; also while it is held.</summary>
     public void Do(Action<Machine> what) => _orders.Enqueue(() => what(_machine));
@@ -85,7 +99,8 @@ public sealed class GameSession(Func<Machine> create, Func<string, GameFile> ope
             var m = create();
             game.Restore(m, open);
             m.FollowRules(_rules);
-            (_next, _saveWaits) = (m, null);
+            _next = m;
+            AnswerSaves(null, "Not saved: another game was loaded before the change of scene was over.");
             answer(null);
         }
         catch (SaveProblemException e) { answer(e.Message); }
@@ -146,11 +161,7 @@ public sealed class GameSession(Func<Machine> create, Func<string, GameFile> ope
             }
             if (_next != null) { _machine.Stop(); return; } // its scripts end as fast as they can, then the other one takes over
             if (_jumps != _jumpsUsed) { _jumpsUsed = _jumps; _machine.Jumps = NewJumpHelp(); }
-            if (_saveWaits is { } answer && _machine.CanSave)
-            {
-                _saveWaits = null;
-                answer(SavedGame.Of(_machine, open), null);
-            }
+            if (_savesWait.Count > 0 && _machine.CanSave) AnswerSaves(SavedGame.Of(_machine, open), null);
             if (!ReferenceEquals(_machine.Rules, _rules) && _machine.Rules != _rules) _machine.Rules = _rules;
             if (_smooth != (_machine.Movement != null)) _machine.Movement = _smooth ? new SmoothMovement() : null;
             if (_wantsPicture)
@@ -174,8 +185,14 @@ public sealed class GameSession(Func<Machine> create, Func<string, GameFile> ope
         for (; ahead > 0 && !_held; ahead = Ahead()) Thread.Sleep(1);
     }
 
+    /// <summary>Ends the game. A save that waits for the end of a fade is still made: the game goes on until then.</summary>
     public void Stop()
     {
+        if (Volatile.Read(ref _savesAsked) > 0 && _thread is { IsAlive: true })
+        {
+            _held = false;
+            for (long end = Environment.TickCount64 + MostWaitForSaveMs; Volatile.Read(ref _savesAsked) > 0 && !HasEnded && Environment.TickCount64 < end;) Thread.Sleep(5);
+        }
         _closing = true;
         _thread?.Join(2000);
     }

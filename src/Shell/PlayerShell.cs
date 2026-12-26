@@ -33,7 +33,7 @@ public sealed class PlayerShell : IMenuHost
     (int X, int Y) _mouseAt;
     Mode _mode;
     long _now, _padRepeatAt, _noticeUntil, _focusFrom;
-    bool _charactersToGame, _active, _focusSent, _everActive;
+    bool _charactersToGame, _enterIsForDisplay, _active, _focusSent, _everActive;
     string _notice = "";
     int _width = 800, _height = 600;
 
@@ -86,7 +86,12 @@ public sealed class PlayerShell : IMenuHost
         }
         while (_toDo.TryDequeue(out var what)) what();
         KeepTips();
-        if (_active && !active) { _keys.Clear(); _mouse = 0; }
+        if (_active && !active)
+        {
+            _keys.Clear();
+            _mouse = 0;
+            if (now >= _focusFrom) _enterIsForDisplay = false; // its release goes to another window
+        }
         _active = active;
         _everActive |= active;
         // The scripts stop without the focus and skip the running scene when it comes back, as in the original. The window's first one is
@@ -101,8 +106,16 @@ public sealed class PlayerShell : IMenuHost
 
     // ---- The player's devices ----
 
-    public void KeyDown(int key, bool shift = false, bool control = false)
+    /// <summary>Alt+Enter changes to full screen and back, once for each press. Nothing of it reaches the game or the menu, where Enter confirms.</summary>
+    public void KeyDown(int key, bool shift = false, bool control = false, bool alt = false)
     {
+        if (key == Enter && (alt || _enterIsForDisplay))
+        {
+            if (!_enterIsForDisplay) _options.FullScreen = !_options.FullScreen;
+            _enterIsForDisplay = true;
+            _charactersToGame = false; // the character that Windows makes of it comes next
+            return;
+        }
         bool repeat = !_keys.Add(key);
         _charactersToGame = _mode == Mode.Playing;
         if (_mode == Mode.Playing) _menu.PadLast = false;
@@ -116,11 +129,18 @@ public sealed class PlayerShell : IMenuHost
 
     public void KeyUp(int key)
     {
+        if (key == Enter && _enterIsForDisplay) { _enterIsForDisplay = false; return; }
         _keys.Remove(key);
         if (_mode == Mode.Playing) _session.Send(i => i.Key(key, false));
     }
 
-    public void Character(char c) { if (_mode == Mode.Playing && _charactersToGame) _session.Send(i => i.Character(c)); }
+    /// <summary>A character that Windows made of the last key. True: the game gets it.</summary>
+    public bool Character(char c)
+    {
+        if (_mode != Mode.Playing || !_charactersToGame) return false;
+        _session.Send(i => i.Character(c));
+        return true;
+    }
 
     void MenuKey(int key, bool repeat)
     {

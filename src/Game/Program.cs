@@ -51,9 +51,15 @@ PlayerShell? shell = null;
 GameSession? game = null;
 // captions (M6): the sound goes through a watch that notes which speech plays
 var speech = new SpeechWatch(sounds, () => game?.FileName ?? "", () => Environment.TickCount64);
+bool gaveUp = false;
+GameFile OpenForGame(string name) => folder.Open(name, problem =>
+{
+    Log(problem.ReplaceLineEndings(" "));
+    return !(gaveUp = !AskToTryAgain($"{problem}\n\nCancel ends the game. What you have not saved is lost then."));
+});
 Machine NewMachine()
 {
-    var m = new Machine(new MachineSettings(folder.Open, speech, text, settings) { Seed = (uint)Environment.TickCount }) { Log = Log };
+    var m = new Machine(new MachineSettings(OpenForGame, speech, text, settings) { Seed = (uint)Environment.TickCount }) { Log = Log };
     m.Scripts.Unknown = UnknownOperations.Log;
     if (trace == null && Option("--trace") is { } traceFile) trace = new TraceRecorder(m, traceFile); // up to the first loading of a saved game
     return m;
@@ -67,7 +73,7 @@ sounds.Follow(options);
 var bindings = new Bindings(options);
 var input = new GameInput(bindings);
 Action<bool> holdSounds = sounds.Hold;
-game = new GameSession(NewMachine, folder.Open, Option("--start") ?? Machine.FirstFile, input, on => { holdSounds(on); speech.Hold(on); });
+game = new GameSession(NewMachine, OpenForGame, Option("--start") ?? Machine.FirstFile, input, on => { holdSounds(on); speech.Hold(on); });
 shell = new PlayerShell(game, input, options, bindings, new SaveFolder(Path.Combine(Path.GetDirectoryName(settings.FullPath)!, "saves")),
     () => OriginalSaves.Import([.. folder.FindOriginalSettings(Option("--original-settings")).Select(f => new SettingsFile(f))], settings), art);
 shell.UseTips(Tips.Load(AppContext.BaseDirectory, out var tipsProblem), tipsProblem);
@@ -95,6 +101,7 @@ game.Stop();
 trace?.Dispose();
 if (game.Error is not { } error) return 0;
 Log(error.ToString());
+if (gaveUp) return 1; // the player knows already
 Show($"The game stopped because of an error:\n{error.Message}\n\nDetails are in {logFile}");
 return 1;
 
@@ -111,6 +118,11 @@ IReadOnlyDictionary<int, MouseCursorPicture> Cursors()
 
 static string Version() => typeof(FolderPicker).Assembly.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
 static void Show(string text) => MessageBoxW(0, text, "Arcade America", 0x30);
+static bool AskToTryAgain(string text)
+{
+    const int RetryCancel = 5, Warning = 0x30, InFront = 0x50000, Retry = 4; // in front of the game's window, also in full screen: this runs on the game's thread
+    return MessageBoxW(0, text, "Arcade America", RetryCancel | Warning | InFront) == Retry;
+}
 [DllImport("user32")] static extern bool SetProcessDpiAwarenessContext(nint context);
 [DllImport("user32")] static extern int GetDpiForSystem();
 [DllImport("user32", CharSet = CharSet.Unicode)] static extern int MessageBoxW(nint owner, string text, string title, int kind);
